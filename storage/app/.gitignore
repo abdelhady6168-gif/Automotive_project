@@ -2,3 +2,5 @@
 !private/
 !public/
 !.gitignore
+# Local backup of the original (unoptimised) Jesko GLB, 84 MB — never committed.
+/models/
