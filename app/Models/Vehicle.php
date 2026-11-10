@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Vehicle extends Model
+{
+    protected $fillable = [
+        'slug',
+        'model',
+        'descriptor',
+        'power',
+        'power_hp',
+        'acceleration',
+        'top_speed',
+        'generation',
+        'headline',
+        'tone',
+        'powertrain',
+        'torque',
+        'transmission',
+        'drivetrain',
+        'design_text',
+        'engineering_text',
+        'interior_title',
+        'interior_text',
+        'sort_order',
+        'has_3d_experience',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'power_hp' => 'integer',
+            'has_3d_experience' => 'boolean',
+        ];
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
+    }
+
+    public function manufacturer(): BelongsTo
+    {
+        return $this->belongsTo(Manufacturer::class);
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    /** Every photograph of this vehicle, in display order. */
+    public function images(): HasMany
+    {
+        return $this->hasMany(VehicleImage::class)->orderBy('sort_order');
+    }
+
+    public function exteriorImages(): HasMany
+    {
+        return $this->images()->where('type', VehicleImage::TYPE_EXTERIOR);
+    }
+
+    public function interiorImages(): HasMany
+    {
+        return $this->images()->where('type', VehicleImage::TYPE_INTERIOR);
+    }
+
+    /** "Aston Martin DB12" — the name the search matches against. */
+    public function fullName(): string
+    {
+        return $this->manufacturer->name.' '.$this->model;
+    }
+}
