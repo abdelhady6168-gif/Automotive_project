@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\SearchController;
 use Illuminate\Support\Facades\Route;
 
@@ -13,8 +14,8 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-// Homepage — full content arrives in Stage 3.
-Route::view('/', 'pages.home')->name('home');
+// Homepage. HomeController is invokable, so the route names the class only.
+Route::get('/', HomeController::class)->name('home');
 
 // Search overlay data (JSON). Rate-limited to 60 requests per minute per visitor.
 Route::get('/search', SearchController::class)
