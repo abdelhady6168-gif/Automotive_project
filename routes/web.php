@@ -1,7 +1,35 @@
 <?php
 
+use App\Http\Controllers\SearchController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+/*
+|--------------------------------------------------------------------------
+| Web routes
+|--------------------------------------------------------------------------
+|
+| Every page has a named route, so views always link with route('name')
+| instead of hard-coded URLs.
+|
+*/
+
+// Homepage — full content arrives in Stage 3.
+Route::view('/', 'pages.home')->name('home');
+
+// Search overlay data (JSON). Rate-limited to 60 requests per minute per visitor.
+Route::get('/search', SearchController::class)
+    ->middleware('throttle:60,1')
+    ->name('search');
+
+/*
+| Pages built in later stages.
+|
+| The final URLs and names are registered now so the navigation can link to
+| them. Until each page is built it shows the branded 404 page ("Road closed.").
+| Each stage replaces the closure with its real controller action, keeping
+| the same URL and name.
+*/
+Route::get('/categories/{category}', fn () => abort(404))->name('categories.show');      // Stage 4
+Route::get('/vehicles', fn () => abort(404))->name('vehicles.index');                    // Stage 4
+Route::get('/vehicles/{vehicle}', fn () => abort(404))->name('vehicles.show');           // Stage 5
+Route::get('/manufacturers/{manufacturer}', fn () => abort(404))->name('manufacturers.show'); // Stage 5

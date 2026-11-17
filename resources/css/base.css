@@ -1,0 +1,55 @@
+/*
+ * Element defaults — copied from the concept's src/index.css (@layer base),
+ * plus its reduced-motion rules.
+ */
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+        background: #171717;
+    }
+
+    body {
+        min-width: 320px;
+        overflow-x: hidden;
+        background: #171717;
+        color: #fff;
+        font-family: 'Inter', sans-serif;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection {
+        background: #a31c1b;
+        color: white;
+    }
+
+    a,
+    button {
+        transition: color 180ms ease, border-color 180ms ease, opacity 180ms ease, background-color 180ms ease;
+    }
+
+    button {
+        cursor: pointer;
+    }
+
+    :focus-visible {
+        outline: 1px solid #fff;
+        outline-offset: 5px;
+    }
+}
+
+/* Respect users who ask the operating system for less motion. */
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+    }
+}
