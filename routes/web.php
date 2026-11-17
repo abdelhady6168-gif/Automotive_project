@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\SearchController;
 use Illuminate\Support\Facades\Route;
@@ -17,6 +18,9 @@ use Illuminate\Support\Facades\Route;
 // Homepage. HomeController is invokable, so the route names the class only.
 Route::get('/', HomeController::class)->name('home');
 
+// Collection pages. {category} is a slug; the Category model resolves it (route model binding).
+Route::get('/categories/{category}', [CategoryController::class, 'show'])->name('categories.show');
+
 // Search overlay data (JSON). Rate-limited to 60 requests per minute per visitor.
 Route::get('/search', SearchController::class)
     ->middleware('throttle:60,1')
@@ -30,7 +34,6 @@ Route::get('/search', SearchController::class)
 | Each stage replaces the closure with its real controller action, keeping
 | the same URL and name.
 */
-Route::get('/categories/{category}', fn () => abort(404))->name('categories.show');      // Stage 4
 Route::get('/vehicles', fn () => abort(404))->name('vehicles.index');                    // Stage 4
 Route::get('/vehicles/{vehicle}', fn () => abort(404))->name('vehicles.show');           // Stage 5
 Route::get('/manufacturers/{manufacturer}', fn () => abort(404))->name('manufacturers.show'); // Stage 5

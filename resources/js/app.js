@@ -6,7 +6,9 @@ import './bootstrap';
 import { initDialogs } from './site/dialogs';
 import { initSearch } from './site/search';
 import { initReveal } from './site/reveal';
+import { initCollectionFilters } from './site/collection-filters';
 
 initDialogs();
 initSearch();
 initReveal();
+initCollectionFilters(); // does nothing on pages without a filter bar
