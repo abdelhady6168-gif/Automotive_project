@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             CategorySeeder::class,
             ManufacturerSeeder::class,
+            ManufacturerPageSeeder::class, // needs manufacturers and categories
             VehicleSeeder::class,
         ]);
     }

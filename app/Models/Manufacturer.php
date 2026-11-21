@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Manufacturer extends Model
 {
@@ -32,6 +33,16 @@ class Manufacturer extends Model
     public function vehicles(): HasMany
     {
         return $this->hasMany(Vehicle::class);
+    }
+
+    /**
+     * The editorial content of this manufacturer's page, or null when it has
+     * none yet (currently every manufacturer except Porsche).
+     * One-to-one: the manufacturer_pages row holds manufacturer_id.
+     */
+    public function page(): HasOne
+    {
+        return $this->hasOne(ManufacturerPage::class);
     }
 
     /** Milestones are always returned in their chronological display order. */
