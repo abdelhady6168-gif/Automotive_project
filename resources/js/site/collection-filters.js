@@ -1,25 +1,28 @@
 /**
- * Live filtering for a collection page (concept: the filter bar in CategoryPage.tsx).
+ * Live filtering for the category pages and the vehicle directory
+ * (concept: the filter bars in CategoryPage.tsx and VehicleDirectoryPage.tsx).
  *
  * The filter bar is an ordinary GET <form>; this script only improves it:
  *  1. As you type or pick an option, the form's values become a URL such as
  *     /categories/sports?q=bmw&sort=power, which is pushed onto the browser
  *     history (the address bar updates, and Back/Forward step through it).
  *  2. That URL is requested in the background with the header X-Fragment.
- *     Laravel (CategoryController) then returns only the HTML inside
- *     @fragment('vehicle-results'), which replaces the current results.
+ *     Laravel (CategoryController or VehicleController) then returns only the
+ *     HTML inside @fragment('vehicle-results'), which replaces the current results.
  *
  * All filtering happens on the server, in VehicleService. Without JavaScript
  * the same form simply reloads the page.
  *
- * Markup hooks (resources/views/pages/category/collection.blade.php):
+ * Markup hooks (pages/category/collection.blade.php, pages/vehicle-directory/archive.blade.php):
  *   [data-collection-filters]  the <form>
  *   [data-collection-results]  the element whose content is replaced
- *   [data-filter-reset]        "Reset filters" / "Reset the collection" links
+ *   [data-filter-reset]        "Reset filters" / "Reset the collection|archive" links
  */
 
 // Values that mean "no filter", left out of the URL as in the concept.
-const DEFAULTS = { q: '', maker: '', sort: 'collection' };
+// A form only has some of these fields: the directory has a Category filter,
+// a category page does not (its URL already decides the category).
+const DEFAULTS = { q: '', category: '', maker: '', sort: 'collection' };
 
 // While typing, wait for this short pause before asking the server, so fast
 // typing sends one request instead of one per letter (same as search.js).
@@ -47,10 +50,12 @@ export function initCollectionFilters() {
         return url;
     }
 
-    /** Puts the URL's choices back into the form (used by Back/Forward). */
+    /** Puts the URL's choices back into the form (used by Back/Forward and Reset). */
     function fillFormFrom(url) {
         for (const [name, fallback] of Object.entries(DEFAULTS)) {
-            form.elements[name].value = url.searchParams.get(name) ?? fallback;
+            const field = form.elements[name];
+            if (!field) continue; // e.g. no Category filter on a category page
+            field.value = url.searchParams.get(name) ?? fallback;
         }
     }
 

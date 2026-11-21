@@ -9,11 +9,16 @@
     The filter bar is a normal GET form: pressing Enter (or "Apply", shown only
     when JavaScript is off) reloads /vehicles with the choices in the URL, and
     VehicleController filters on the server.
+
+    With JavaScript, resources/js/site/collection-filters.js (the same script
+    as the category pages) sends that request in the background as you type or
+    choose, and swaps in only the part between @fragment and @endfragment.
 --}}
 <section class="border-t border-border bg-[#111] py-20 md:py-28">
     <div class="page-shell">
         <form method="get" action="{{ route('vehicles.index') }}"
-              class="grid gap-5 border-y border-border py-5 xl:grid-cols-[1fr_auto_auto_auto]">
+              class="grid gap-5 border-y border-border py-5 xl:grid-cols-[1fr_auto_auto_auto]"
+              data-collection-filters>
             <label class="flex items-center gap-3 border-b border-border pb-4 xl:border-0 xl:pb-0">
                 <x-icon name="search" :size="16" class="text-red" />
                 <span class="sr-only">Search all vehicles</span>
@@ -55,13 +60,13 @@
             </noscript>
         </form>
 
-        <div>
+        <div data-collection-results>
             @fragment('vehicle-results')
                 <div class="mt-10 flex items-center justify-between">
                     {{-- <!-- --> splits the text exactly as React did, so letters line up identically. --}}
                     <p class="tech-label text-muted">{{ $vehicles->count() }}<!-- --> vehicles / <!-- -->{{ $archiveSize }}<!-- --> in archive</p>
                     @if ($hasActiveFilters)
-                        <a href="{{ route('vehicles.index') }}" class="tech-label text-red">Reset filters</a>
+                        <a href="{{ route('vehicles.index') }}" class="tech-label text-red" data-filter-reset>Reset filters</a>
                     @endif
                 </div>
 
@@ -74,7 +79,7 @@
                 @else
                     <div class="my-28 border-y border-border py-16 text-center">
                         <h2 class="font-display text-5xl uppercase">No machines found.</h2>
-                        <a href="{{ route('vehicles.index') }}" class="text-link mt-7">Reset the archive</a>
+                        <a href="{{ route('vehicles.index') }}" class="text-link mt-7" data-filter-reset>Reset the archive</a>
                     </div>
                 @endif
             @endfragment

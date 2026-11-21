@@ -161,7 +161,7 @@ class VehicleDirectoryTest extends TestCase
     {
         foreach ([['q' => 'bmw'], ['category' => 'sports'], ['maker' => 'bmw'], ['sort' => 'power']] as $query) {
             $this->get(route('vehicles.index', $query))
-                ->assertSee('<a href="'.route('vehicles.index').'" class="tech-label text-red">Reset filters</a>', false);
+                ->assertSee('<a href="'.route('vehicles.index').'" class="tech-label text-red" data-filter-reset>Reset filters</a>', false);
         }
     }
 
@@ -196,6 +196,15 @@ class VehicleDirectoryTest extends TestCase
         // What the form submits without JavaScript (empty values included) still works.
         $html = $this->get('/vehicles?q=&category=sports&maker=&sort=collection')->assertOk()->getContent();
         $this->assertCount(12, $this->vehicleLinksOn($html));
+    }
+
+    public function test_the_page_has_the_live_filtering_hooks(): void
+    {
+        // collection-filters.js looks for these attributes (the same as on the category pages).
+        $this->get(route('vehicles.index', ['q' => 'zzzz']))
+            ->assertSee('data-collection-filters', false)
+            ->assertSee('<div data-collection-results>', false)
+            ->assertSee('class="text-link mt-7" data-filter-reset>Reset the archive</a>', false);
     }
 
     public function test_background_requests_receive_only_the_results_fragment(): void
