@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ManufacturerController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\VehicleController;
 use Illuminate\Support\Facades\Route;
@@ -25,6 +26,10 @@ Route::get('/categories/{category}', [CategoryController::class, 'show'])->name(
 // The complete archive, filterable through the query string: /vehicles?q=&category=&maker=&sort=
 Route::get('/vehicles', [VehicleController::class, 'index'])->name('vehicles.index');
 
+// Manufacturer pages. {manufacturer} is a slug (route model binding); only
+// manufacturers with page content are shown, the others get the 404 page.
+Route::get('/manufacturers/{manufacturer}', [ManufacturerController::class, 'show'])->name('manufacturers.show');
+
 // Search overlay data (JSON). Rate-limited to 60 requests per minute per visitor.
 Route::get('/search', SearchController::class)
     ->middleware('throttle:60,1')
@@ -38,5 +43,4 @@ Route::get('/search', SearchController::class)
 | Each stage replaces the closure with its real controller action, keeping
 | the same URL and name.
 */
-Route::get('/vehicles/{vehicle}', fn () => abort(404))->name('vehicles.show');           // Stage 5
-Route::get('/manufacturers/{manufacturer}', fn () => abort(404))->name('manufacturers.show'); // Stage 5
+Route::get('/vehicles/{vehicle}', fn () => abort(404))->name('vehicles.show');           // later stage
