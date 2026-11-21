@@ -188,6 +188,16 @@ class CategoryPageTest extends TestCase
             ->assertJsonValidationErrors('q');
     }
 
+    public function test_a_category_query_parameter_cannot_change_the_page_category(): void
+    {
+        // VehicleFilterRequest also accepts ?category= (for the vehicle directory),
+        // but a category page always shows its own category (forCategory()).
+        $html = $this->get(route('categories.show', 'sports').'?category=luxury')->getContent();
+
+        $this->assertSame($this->curatedSlugs('sports'), $this->vehicleLinksOn($html));
+        $this->assertStringNotContainsString('Reset filters', $html);
+    }
+
     public function test_unknown_category_shows_the_branded_404(): void
     {
         $this->get('/categories/boats')
