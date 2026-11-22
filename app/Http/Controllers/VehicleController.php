@@ -6,6 +6,7 @@ use App\Enums\VehicleTone;
 use App\Http\Requests\VehicleFilterRequest;
 use App\Models\Category;
 use App\Models\Vehicle;
+use App\Services\Vehicle3DService;
 use App\Services\VehicleService;
 use Illuminate\View\View;
 
@@ -50,7 +51,7 @@ class VehicleController extends Controller
      * vehicles and vehicle_images tables. An unknown slug never reaches this
      * method: the route's missing() handler shows "Unknown machine." instead.
      */
-    public function show(Vehicle $vehicle, VehicleService $vehicleService): View
+    public function show(Vehicle $vehicle, VehicleService $vehicleService, Vehicle3DService $vehicle3D): View
     {
         // The Jesko has its own dedicated 3D experience page (Stage 6C);
         // until that exists it shows the "Road closed." page.
@@ -73,6 +74,9 @@ class VehicleController extends Controller
             'interiorGallery' => $interior->slice(1),   // the rest: 06 / Interior gallery
             // Same manufacturer first, then same category (VehicleService, Stage 1).
             'related' => $vehicleService->relatedTo($vehicle, 3),
+            // The eight-scene 3D studio: framing, model status and captions
+            // (null for a vehicle without a studio entry in config/vehicle_3d.php).
+            'studio' => $vehicle3D->studioFor($vehicle),
         ]);
     }
 }

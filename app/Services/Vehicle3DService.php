@@ -1,0 +1,96 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Vehicle;
+use InvalidArgumentException;
+
+/**
+ * Prepares the eight-scene 3D studio of a vehicle page (concept:
+ * src/components/three/Vehicle3DExperience.tsx and src/data/vehicle3D.ts).
+ *
+ * The settings come from config/vehicle_3d.php. This class is the only code
+ * that reads that file, so moving the settings into the database later
+ * (Admin Panel stage) only changes this class.
+ */
+class Vehicle3DService
+{
+    /** Framing values a vehicle entry may override. */
+    private const FRAMING_KEYS = [
+        'scale', 'position', 'rotation',
+        'camera_distance', 'camera_height', 'target_height', 'field_of_view',
+    ];
+
+    /**
+     * Everything the studio section needs, or null when the vehicle has no
+     * studio entry (the section is then left out, as in the concept).
+     *
+     * @return array{
+     *     modelPath: string, modelUrl: ?string, modelAvailable: bool,
+     *     framing: array{scale: float, position: float[], rotation: float[],
+     *         cameraDistance: float, cameraHeight: float, targetHeight: float, fieldOfView: float},
+     *     scenes: list<array{title: string, copy: string, stat: string}>
+     * }|null
+     */
+    public function studioFor(Vehicle $vehicle): ?array
+    {
+        $entry = config('vehicle_3d.vehicles')[$vehicle->slug] ?? null;
+
+        if ($entry === null) {
+            return null;
+        }
+
+        $preset = config('vehicle_3d.presets')[$entry['preset']]
+            ?? throw new InvalidArgumentException("Unknown 3D framing preset [{$entry['preset']}] for [{$vehicle->slug}].");
+
+        // Preset values first, then any per-vehicle overrides.
+        $framing = array_merge($preset, array_intersect_key($entry, array_flip(self::FRAMING_KEYS)));
+        $available = $this->modelIsAvailable($entry);
+
+        return [
+            'modelPath' => '/'.ltrim($entry['model'], '/'),   // shown in the "3D model reserved" notice
+            'modelUrl' => $available ? asset($entry['model']) : null,
+            'modelAvailable' => $available,
+            'framing' => [
+                'scale' => (float) $framing['scale'],
+                'position' => array_map('floatval', $framing['position']),
+                'rotation' => array_map('floatval', $framing['rotation']),   // degrees
+                'cameraDistance' => (float) $framing['camera_distance'],
+                'cameraHeight' => (float) $framing['camera_height'],
+                'targetHeight' => (float) $framing['target_height'],
+                'fieldOfView' => (float) $framing['field_of_view'],
+            ],
+            'scenes' => $this->scenesFor($vehicle),
+        ];
+    }
+
+    /**
+     * The eight captions shown while scrolling through the studio
+     * (concept: createScenes() in Vehicle3DExperience.tsx).
+     *
+     * @return list<array{title: string, copy: string, stat: string}>
+     */
+    public function scenesFor(Vehicle $vehicle): array
+    {
+        return [
+            ['title' => 'The Reveal', 'copy' => $vehicle->descriptor, 'stat' => $vehicle->model],
+            ['title' => 'Front Design', 'copy' => 'A frontal study shaped by identity, cooling and proportion.', 'stat' => $vehicle->power],
+            ['title' => 'Three-Quarter', 'copy' => $vehicle->design_text, 'stat' => $vehicle->generation],
+            ['title' => 'Side Profile', 'copy' => 'Architecture, wheelbase and stance read in one continuous line.', 'stat' => $vehicle->drivetrain],
+            ['title' => 'Rear Reveal', 'copy' => 'The final surfaces resolve stability, presence and visual width.', 'stat' => $vehicle->top_speed],
+            ['title' => 'Engineering', 'copy' => $vehicle->engineering_text, 'stat' => $vehicle->powertrain],
+            ['title' => 'Interior Study', 'copy' => $vehicle->interior_text, 'stat' => $vehicle->transmission],
+            ['title' => 'Final Form', 'copy' => $vehicle->headline, 'stat' => $vehicle->manufacturer->name.' '.$vehicle->model],
+        ];
+    }
+
+    /**
+     * A model is only loaded when it is switched on AND its file exists, so a
+     * missing file never causes a failed request on the page.
+     */
+    private function modelIsAvailable(array $entry): bool
+    {
+        return ($entry['enabled'] ?? false) === true
+            && is_file(public_path($entry['model']));
+    }
+}

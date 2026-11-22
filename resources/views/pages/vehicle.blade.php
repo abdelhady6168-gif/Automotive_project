@@ -7,13 +7,14 @@
       $heroImage, $designImages, $exteriorGallery, $interiorImage, $interiorGallery
                         the photographs, split over the page as in the concept
       $related          up to three related vehicles
+      $studio           the eight-scene 3D studio (Vehicle3DService), or null
     Sections without photographs show the concept's "Photography acquisition
     pending" notice (05 and 06 are left out entirely, as in the concept).
 --}}
 <x-layouts.app>
     <div class="bg-charcoal">
         @include('pages.vehicle.hero')
-        {{-- The eight-scene 3D studio is added here in Stage 6B. --}}
+        @include('pages.vehicle.studio')
         @include('pages.vehicle.idea')
         @include('pages.vehicle.design')
         @include('pages.vehicle.specifications')
