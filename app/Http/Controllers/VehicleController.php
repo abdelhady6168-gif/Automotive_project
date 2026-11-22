@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\VehicleTone;
 use App\Http\Requests\VehicleFilterRequest;
 use App\Models\Category;
 use App\Models\Vehicle;
@@ -10,7 +11,7 @@ use Illuminate\View\View;
 
 /**
  * Vehicle pages. Laravel's naming convention: index() lists the vehicles,
- * show() (Stage 5) displays one vehicle. Routes: vehicles.index / vehicles.show.
+ * show() (Stage 6) displays one vehicle. Routes: vehicles.index / vehicles.show.
  */
 class VehicleController extends Controller
 {
@@ -40,5 +41,38 @@ class VehicleController extends Controller
 
         // Live filtering (Stage 4B) asks for just the results with the X-Fragment header.
         return $view->fragmentIf($request->hasHeader('X-Fragment'), 'vehicle-results');
+    }
+
+    /**
+     * One vehicle: /vehicles/{slug} (concept: src/pages/VehiclePage.tsx).
+     *
+     * A single reusable page for every vehicle; all content comes from the
+     * vehicles and vehicle_images tables. An unknown slug never reaches this
+     * method: the route's missing() handler shows "Unknown machine." instead.
+     */
+    public function show(Vehicle $vehicle, VehicleService $vehicleService): View
+    {
+        // The Jesko has its own dedicated 3D experience page (Stage 6C);
+        // until that exists it shows the "Road closed." page.
+        abort_if($vehicle->has_3d_experience, 404);
+
+        // Eager loading: everything the page needs, in a few queries.
+        $vehicle->load(['manufacturer', 'category', 'exteriorImages', 'interiorImages']);
+
+        $exterior = $vehicle->exteriorImages; // in display order (sort_order)
+        $interior = $vehicle->interiorImages;
+
+        return view('pages.vehicle', [
+            'vehicle' => $vehicle,
+            'tone' => VehicleTone::from($vehicle->tone),
+            // How the concept distributes the photographs over the page:
+            'heroImage' => $exterior->first(),          // 1st exterior: hero
+            'designImages' => $exterior->slice(1, 2),   // 2nd–3rd: "Form follows the forces."
+            'exteriorGallery' => $exterior->slice(3),   // the rest: 05 / Exterior gallery
+            'interiorImage' => $interior->first(),      // 1st interior: 04 / Interior experience
+            'interiorGallery' => $interior->slice(1),   // the rest: 06 / Interior gallery
+            // Same manufacturer first, then same category (VehicleService, Stage 1).
+            'related' => $vehicleService->relatedTo($vehicle, 3),
+        ]);
     }
 }

@@ -26,6 +26,13 @@ Route::get('/categories/{category}', [CategoryController::class, 'show'])->name(
 // The complete archive, filterable through the query string: /vehicles?q=&category=&maker=&sort=
 Route::get('/vehicles', [VehicleController::class, 'index'])->name('vehicles.index');
 
+// Vehicle pages. {vehicle} is a slug (route model binding). An unknown slug
+// gets the concept's own "Unknown machine." page with status 404, through
+// missing(), instead of the general "Road closed." page.
+Route::get('/vehicles/{vehicle}', [VehicleController::class, 'show'])
+    ->name('vehicles.show')
+    ->missing(fn () => response()->view('pages.vehicle-not-found', [], 404));
+
 // Manufacturer pages. {manufacturer} is a slug (route model binding); only
 // manufacturers with page content are shown, the others get the 404 page.
 Route::get('/manufacturers/{manufacturer}', [ManufacturerController::class, 'show'])->name('manufacturers.show');
@@ -34,13 +41,3 @@ Route::get('/manufacturers/{manufacturer}', [ManufacturerController::class, 'sho
 Route::get('/search', SearchController::class)
     ->middleware('throttle:60,1')
     ->name('search');
-
-/*
-| Pages built in later stages.
-|
-| The final URLs and names are registered now so the navigation can link to
-| them. Until each page is built it shows the branded 404 page ("Road closed.").
-| Each stage replaces the closure with its real controller action, keeping
-| the same URL and name.
-*/
-Route::get('/vehicles/{vehicle}', fn () => abort(404))->name('vehicles.show');           // later stage

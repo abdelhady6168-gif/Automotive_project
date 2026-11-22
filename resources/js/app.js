@@ -7,8 +7,10 @@ import { initDialogs } from './site/dialogs';
 import { initSearch } from './site/search';
 import { initReveal } from './site/reveal';
 import { initCollectionFilters } from './site/collection-filters';
+import { initImageFallback } from './site/image-fallback';
 
 initDialogs();
 initSearch();
 initReveal();
 initCollectionFilters(); // does nothing on pages without a filter bar
+initImageFallback(); // vehicle photographs that fail to load
