@@ -38,8 +38,9 @@ class NotFoundPageTest extends TestCase
     public function test_future_pages_show_the_branded_404_until_they_are_built(): void
     {
         // (Category pages: Stage 3, see CategoryPageTest. Vehicle directory: Stage 4, see
-        // VehicleDirectoryTest. Porsche page: Stage 5, see ManufacturerPageTest.)
-        foreach (['/vehicles/koenigsegg-jesko', '/manufacturers/bentley'] as $url) {
+        // VehicleDirectoryTest. Porsche page: Stage 5, see ManufacturerPageTest.
+        // Jesko experience: Stage 6C, see JeskoPageTest.)
+        foreach (['/manufacturers/bentley'] as $url) {
             $this->get($url)->assertNotFound()->assertSee('This chapter has not entered the exhibition.');
         }
     }

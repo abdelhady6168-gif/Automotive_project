@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Vehicle extends Model
 {
@@ -68,6 +69,12 @@ class Vehicle extends Model
     public function interiorImages(): HasMany
     {
         return $this->images()->where('type', VehicleImage::TYPE_INTERIOR);
+    }
+
+    /** The dedicated experience page's texts (only the Jesko has one). */
+    public function experience(): HasOne
+    {
+        return $this->hasOne(VehicleExperience::class);
     }
 
     /** "Aston Martin DB12" — the name the search matches against. */

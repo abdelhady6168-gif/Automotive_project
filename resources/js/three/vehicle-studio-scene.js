@@ -7,11 +7,12 @@
  *
  * Every animation frame, in the same order as the concept:
  *   1. move the camera along its eight-point path (scroll progress)
- *   2. turn the studio frame, update the scroll-dependent lights
- *   3. render the floor reflection and the contact shadows
+ *   2. render the floor reflection and the contact shadows
+ *   3. turn the studio frame, update the scroll-dependent lights
  *   4. render the scene to the canvas
  */
 import * as THREE from 'three';
+import { createStudioCanvas } from './studio-canvas';
 import { createStudioRoom } from './studio-room';
 import { createReflectorFloor } from './reflector-floor';
 import { createContactShadows } from './contact-shadows';
@@ -38,8 +39,8 @@ function createCameraPoints({ cameraDistance: d, cameraHeight: h }) {
 /**
  * Builds the studio inside `container` and starts rendering.
  *
- * settings:    the studio data from Vehicle3DService (framing, model URL…)
- * getProgress: returns the current scroll progress through the section (0–1)
+ * settings:     the studio data from Vehicle3DService (framing, model URL…)
+ * getProgress:  returns the current scroll progress through the section (0–1)
  * onFirstFrame: called once the first image is on screen
  *
  * Throws when WebGL is not available. Returns { dispose }.
@@ -47,19 +48,13 @@ function createCameraPoints({ cameraDistance: d, cameraHeight: h }) {
 export function createVehicleStudioScene({ container, settings, getProgress, onFirstFrame = () => {} }) {
     const { framing } = settings;
 
-    // Renderer: same options as the concept's <Canvas>.
-    const renderer = new THREE.WebGLRenderer({ powerPreference: 'high-performance', antialias: true, alpha: true });
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFShadowMap;
-    renderer.setPixelRatio(Math.min(Math.max(1, window.devicePixelRatio), 1.5)); // dpr [1, 1.5]
-    renderer.domElement.style.display = 'block';
-    container.append(renderer.domElement);
-
     const points = createCameraPoints(framing);
     const camera = new THREE.PerspectiveCamera(framing.fieldOfView, 1, 0.1, 60);
     camera.position.copy(points[0]);
     camera.lookAt(0, 0, 0);
+
+    const canvas = createStudioCanvas(container, camera, { onContextLost: () => dispose() });
+    const { renderer } = canvas;
 
     // Scene contents, added in the same order as the concept.
     const scene = new THREE.Scene();
@@ -102,64 +97,29 @@ export function createVehicleStudioScene({ container, settings, getProgress, onF
         camera.lookAt(look);
     }
 
-    // Keep the canvas the size of its container.
-    function resize() {
-        const { width, height } = container.getBoundingClientRect();
-        if (width === 0 || height === 0) return;
-        renderer.setSize(width, height);
-        camera.aspect = width / height;
-        camera.updateProjectionMatrix();
-    }
-    resize();
-    const resizeObserver = new ResizeObserver(resize);
-    resizeObserver.observe(container);
-
-    // The animation loop. THREE.Timer measures the time between frames.
-    const timer = new THREE.Timer();
     let firstFrame = true;
-
-    function renderFrame(timestamp) {
-        timer.update(timestamp);
-        const delta = timer.getDelta();
+    canvas.start((delta) => {
         const progress = getProgress();
 
         moveCamera(progress, delta);
-        room.update(progress, delta);
         floor.update(renderer, scene, camera);
         contactShadows.update(renderer, scene);
+        room.update(progress, delta);
         renderer.render(scene, camera);
 
         if (firstFrame) {
             firstFrame = false;
             onFirstFrame();
         }
-    }
-
-    // Draw the first image straight away, so the studio is ready before the
-    // visitor reaches it. After that, only render while the studio is on
-    // screen (saves battery and GPU time).
-    renderFrame(performance.now());
-    const visibilityObserver = new IntersectionObserver(([entry]) => {
-        renderer.setAnimationLoop(entry.isIntersecting ? renderFrame : null);
-    });
-    visibilityObserver.observe(container);
-
-    renderer.domElement.addEventListener('webglcontextlost', () => {
-        console.error('The 3D studio lost its WebGL context.');
-        dispose();
     });
 
     function dispose() {
         if (disposed) return;
         disposed = true;
-        renderer.setAnimationLoop(null);
-        visibilityObserver.disconnect();
-        resizeObserver.disconnect();
         disposeObject(scene); // studio and vehicle meshes
         floor.dispose();
         contactShadows.dispose();
-        renderer.dispose();
-        renderer.domElement.remove();
+        canvas.dispose();
     }
 
     return { dispose };

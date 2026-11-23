@@ -204,8 +204,7 @@ class VehiclePageTest extends TestCase
 
         $this->assertCount(33, $slugs);
         foreach ($slugs as $slug) {
-            $expected = $slug === 'koenigsegg-jesko' ? 404 : 200; // the Jesko page arrives in Stage 6C
-            $this->get(route('vehicles.show', $slug))->assertStatus($expected);
+            $this->get(route('vehicles.show', $slug))->assertOk(); // the Jesko: its experience page (JeskoPageTest)
         }
     }
 
@@ -221,11 +220,13 @@ class VehiclePageTest extends TestCase
             ->assertSee('aria-label="Primary"', false);     // inside the normal layout
     }
 
-    public function test_the_jesko_keeps_the_road_closed_page_until_its_experience_exists(): void
+    public function test_the_jesko_has_its_own_experience_page_instead_of_the_shared_one(): void
     {
         $this->get(route('vehicles.show', 'koenigsegg-jesko'))
-            ->assertNotFound()
-            ->assertSee('This chapter has not entered the exhibition.');
+            ->assertOk()
+            ->assertSee('Vehicle experience / 13')
+            ->assertDontSee('A machine with a')       // not the shared vehicle page
+            ->assertDontSee('eight-scene 3D study');  // nor the shared studio
     }
 
     public function test_the_number_of_queries_does_not_depend_on_the_vehicle(): void

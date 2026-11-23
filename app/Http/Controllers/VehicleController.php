@@ -47,15 +47,16 @@ class VehicleController extends Controller
     /**
      * One vehicle: /vehicles/{slug} (concept: src/pages/VehiclePage.tsx).
      *
-     * A single reusable page for every vehicle; all content comes from the
-     * vehicles and vehicle_images tables. An unknown slug never reaches this
+     * A single reusable page for every vehicle except the Jesko; all content
+     * comes from the vehicles and vehicle_images tables. An unknown slug never reaches this
      * method: the route's missing() handler shows "Unknown machine." instead.
      */
     public function show(Vehicle $vehicle, VehicleService $vehicleService, Vehicle3DService $vehicle3D): View
     {
-        // The Jesko has its own dedicated 3D experience page (Stage 6C);
-        // until that exists it shows the "Road closed." page.
-        abort_if($vehicle->has_3d_experience, 404);
+        // The Jesko has its own dedicated 3D experience page.
+        if ($vehicle->has_3d_experience) {
+            return $this->experience($vehicle, $vehicle3D);
+        }
 
         // Eager loading: everything the page needs, in a few queries.
         $vehicle->load(['manufacturer', 'category', 'exteriorImages', 'interiorImages']);
@@ -77,6 +78,35 @@ class VehicleController extends Controller
             // The eight-scene 3D studio: framing, model status and captions
             // (null for a vehicle without a studio entry in config/vehicle_3d.php).
             'studio' => $vehicle3D->studioFor($vehicle),
+        ]);
+    }
+
+    /**
+     * A dedicated vehicle experience page: /vehicles/koenigsegg-jesko
+     * (concept: src/pages/JeskoPage.tsx). The texts come from the
+     * vehicle_experiences table, the 3D model from config/vehicle_3d.php.
+     */
+    private function experience(Vehicle $vehicle, Vehicle3DService $vehicle3D): View
+    {
+        $vehicle->load(['manufacturer', 'category', 'exteriorImages', 'interiorImages', 'experience']);
+
+        // A vehicle marked as having an experience, but without its content
+        // or 3D entry, shows the "Road closed." page rather than a broken page.
+        $experience3D = $vehicle3D->experienceFor($vehicle);
+        abort_if($experience3D === null, 404);
+
+        // The related vehicles, in the order the editorial content lists them.
+        $relatedSlugs = array_column($vehicle->experience->related, 'slug');
+        $relatedVehicles = Vehicle::whereIn('slug', $relatedSlugs)->get()->keyBy('slug');
+
+        return view('pages.jesko', [
+            'vehicle' => $vehicle,
+            'experience' => $vehicle->experience,
+            'experience3D' => $experience3D,
+            'related' => collect($vehicle->experience->related)
+                ->filter(fn (array $item) => $relatedVehicles->has($item['slug'])) // skip a deleted vehicle
+                ->map(fn (array $item) => ['vehicle' => $relatedVehicles[$item['slug']], 'text' => $item['text']])
+                ->values(),
         ]);
     }
 }

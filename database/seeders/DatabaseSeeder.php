@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             ManufacturerSeeder::class,
             ManufacturerPageSeeder::class, // needs manufacturers and categories
             VehicleSeeder::class,
+            VehicleExperienceSeeder::class, // needs vehicles
         ]);
     }
 }

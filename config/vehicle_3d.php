@@ -34,6 +34,12 @@
 | 'enabled' => true and adjust scale, rotation and camera values if needed.
 | A model is only loaded when it is enabled AND its file exists.
 |
+| experiences  Dedicated 3D experiences (the Jesko). Their camera path,
+|              lighting and material settings are authored in their own
+|              script (resources/js/three/jesko-experience.js); only the
+|              model file is configured here. The page's texts are in the
+|              vehicle_experiences table.
+|
 */
 
 $vehicle = fn (string $slug, string $preset): array => [
@@ -94,5 +100,13 @@ return [
         'toyota-tundra-trd-pro' => $vehicle('toyota-tundra-trd-pro', 'pickup'),
         'toyota-tacoma-trd-pro' => $vehicle('toyota-tacoma-trd-pro', 'pickup'),
         'toyota-hilux-gr-sport' => $vehicle('toyota-hilux-gr-sport', 'pickup'),
+    ],
+
+    'experiences' => [
+        // The optimised Jesko Attack model (never modified by the application).
+        'koenigsegg-jesko' => [
+            'model' => 'models/jesko/koenigsegg-jesko-attack.glb',
+            'enabled' => true,
+        ],
     ],
 ];

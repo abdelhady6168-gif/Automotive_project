@@ -10,14 +10,19 @@
 import * as THREE from 'three';
 
 /** How far the frame turns over the whole scroll, in radians. */
-const FRAME_TURN = 0.22;
+export const FRAME_TURN = 0.22;
 /** The side walls stand at ±WALL_X. */
-const WALL_X = 3.25;
+export const WALL_X = 3.25;
+/** Height of the plinth's top surface (cylinder centred at 0.12, 0.18 high). */
+export const PLINTH_TOP = 0.21;
 
 /**
- * Adds the studio to the scene.
- * Returns the frame group (add the vehicle to it) and an update() function
- * to call once per animation frame.
+ * Adds the studio to the scene. Returns:
+ *   frame          the turning group (add the vehicle to it)
+ *   keyLight       the white spotlight that casts shadows
+ *   wallMaterials  the materials of the two side walls [left, right]
+ *   update()       call once per animation frame
+ * The Jesko experience adjusts keyLight and wallMaterials to its own values.
  */
 export function createStudioRoom(scene) {
     scene.background = new THREE.Color('#050505');
@@ -62,11 +67,11 @@ export function createStudioRoom(scene) {
 
     frame.add(plinth, ring);
 
+    const wallMaterials = [];
     for (const side of [-1, 1]) {
-        const wall = new THREE.Mesh(
-            new THREE.BoxGeometry(0.035, 5.2, 6.8),
-            new THREE.MeshStandardMaterial({ color: '#252525', metalness: 0.9, roughness: 0.2 }),
-        );
+        const material = new THREE.MeshStandardMaterial({ color: '#252525', metalness: 0.9, roughness: 0.2 });
+        wallMaterials.push(material);
+        const wall = new THREE.Mesh(new THREE.BoxGeometry(0.035, 5.2, 6.8), material);
         const holder = new THREE.Group(); // positioned group, as in the concept
         holder.position.set(side * WALL_X, 2.6, 0);
         holder.add(wall);
@@ -86,5 +91,5 @@ export function createStudioRoom(scene) {
         frame.rotation.y += (progress * FRAME_TURN - frame.rotation.y) * Math.min(1, delta * 3);
     }
 
-    return { frame, update };
+    return { frame, keyLight, wallMaterials, update };
 }

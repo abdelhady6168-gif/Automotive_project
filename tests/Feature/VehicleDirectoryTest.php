@@ -233,10 +233,14 @@ class VehicleDirectoryTest extends TestCase
         $this->assertSame($countQueries(['category' => 'pickup-trucks']), $countQueries([]));
     }
 
-    public function test_single_vehicle_pages_still_show_the_404_until_stage_5(): void
+    public function test_the_directory_links_the_jesko_to_its_experience_page(): void
     {
+        // Single vehicle pages arrived in Stage 6 (see VehiclePageTest and JeskoPageTest).
+        $this->get(route('vehicles.index'))
+            ->assertSee('href="'.route('vehicles.show', 'koenigsegg-jesko').'"', false);
+
         $this->get('/vehicles/koenigsegg-jesko')
-            ->assertNotFound()
-            ->assertSee('This chapter has not entered the exhibition.');
+            ->assertOk()
+            ->assertSee('Vehicle experience / 13');
     }
 }

@@ -11,7 +11,7 @@
 @if ($studio)
     <section class="relative h-[800svh] bg-black"
         aria-label="{{ $vehicle->manufacturer->name }} {{ $vehicle->model }} eight-scene 3D study"
-        data-vehicle-studio>
+        data-vehicle-studio="studio">
         <div class="sticky top-0 h-[100svh] overflow-hidden">
             {{-- The Three.js canvas is added here. --}}
             <div class="absolute inset-0" data-studio-canvas></div>

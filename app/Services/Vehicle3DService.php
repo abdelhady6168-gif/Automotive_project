@@ -7,7 +7,8 @@ use InvalidArgumentException;
 
 /**
  * Prepares the eight-scene 3D studio of a vehicle page (concept:
- * src/components/three/Vehicle3DExperience.tsx and src/data/vehicle3D.ts).
+ * src/components/three/Vehicle3DExperience.tsx and src/data/vehicle3D.ts)
+ * and the Jesko's dedicated 3D experience (JeskoExperience.tsx).
  *
  * The settings come from config/vehicle_3d.php. This class is the only code
  * that reads that file, so moving the settings into the database later
@@ -81,6 +82,31 @@ class Vehicle3DService
             ['title' => 'Engineering', 'copy' => $vehicle->engineering_text, 'stat' => $vehicle->powertrain],
             ['title' => 'Interior Study', 'copy' => $vehicle->interior_text, 'stat' => $vehicle->transmission],
             ['title' => 'Final Form', 'copy' => $vehicle->headline, 'stat' => $vehicle->manufacturer->name.' '.$vehicle->model],
+        ];
+    }
+
+    /**
+     * What the dedicated 3D experience (the Jesko) needs: its model and the
+     * eight captions from the vehicle_experiences table. Null when the
+     * vehicle has no experience entry in config/vehicle_3d.php.
+     *
+     * @return array{modelUrl: ?string, modelAvailable: bool,
+     *     scenes: list<array{title: string, copy: string, stat: string}>}|null
+     */
+    public function experienceFor(Vehicle $vehicle): ?array
+    {
+        $entry = config('vehicle_3d.experiences')[$vehicle->slug] ?? null;
+
+        if ($entry === null || $vehicle->experience === null) {
+            return null;
+        }
+
+        $available = $this->modelIsAvailable($entry);
+
+        return [
+            'modelUrl' => $available ? asset($entry['model']) : null,
+            'modelAvailable' => $available,
+            'scenes' => $vehicle->experience->scenes,
         ];
     }
 
