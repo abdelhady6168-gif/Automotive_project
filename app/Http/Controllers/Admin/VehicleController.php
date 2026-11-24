@@ -11,6 +11,7 @@ use App\Models\Manufacturer;
 use App\Models\Vehicle;
 use App\Services\ActivityLog;
 use App\Services\Vehicle3DService;
+use App\Services\VehicleImageStorage;
 use App\Services\VehicleService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
@@ -83,7 +84,7 @@ class VehicleController extends Controller
     }
 
     /** GET /admin/vehicles/{vehicle} — every field, the photographs and the 3D state. */
-    public function show(Vehicle $vehicle, Vehicle3DService $vehicle3D): View
+    public function show(Vehicle $vehicle, Vehicle3DService $vehicle3D, VehicleImageStorage $imageStorage): View
     {
         // The photographs come back in display order (VehicleImage sort_order).
         $vehicle->load(['manufacturer', 'category', 'exteriorImages', 'interiorImages']);
@@ -91,6 +92,7 @@ class VehicleController extends Controller
         return view('admin.vehicles.show', [
             'vehicle' => $vehicle,
             'status3D' => $vehicle3D->statusFor($vehicle),
+            'imageStorage' => $imageStorage, // tells uploaded photographs from project files
         ]);
     }
 
@@ -117,11 +119,12 @@ class VehicleController extends Controller
      * DELETE /admin/vehicles/{vehicle}
      *
      * The database removes the vehicle's photograph rows (and an experience,
-     * if any) together with it (cascadeOnDelete). The photograph FILES are
-     * not touched here: the committed ones in public/images belong to the
-     * project. (Uploaded files arrive with photo management, Stage 7C-3.)
+     * if any) together with it (cascadeOnDelete). Afterwards, the files of
+     * photographs UPLOADED in the Admin Panel are deleted too; committed
+     * files in public/images belong to the project and are never touched
+     * (VehicleImageStorage::delete() ignores them).
      */
-    public function destroy(Vehicle $vehicle, ActivityLog $activityLog): RedirectResponse
+    public function destroy(Vehicle $vehicle, ActivityLog $activityLog, VehicleImageStorage $storage): RedirectResponse
     {
         // The Jesko's dedicated 3D experience depends on this exact vehicle.
         if ($vehicle->has_3d_experience) {
@@ -129,6 +132,7 @@ class VehicleController extends Controller
         }
 
         $name = $vehicle->fullName();
+        $paths = $vehicle->images()->pluck('path'); // remembered before the rows disappear
 
         // A transaction: the deletion and its activity entry are saved
         // together. If either fails, neither happens.
@@ -136,6 +140,9 @@ class VehicleController extends Controller
             $vehicle->delete();
             $activityLog->record('deleted', 'vehicle', $name);
         });
+
+        // Only after the database change succeeded: remove uploaded files.
+        $paths->each(fn (string $path) => $storage->delete($path));
 
         return redirect()
             ->route('admin.vehicles.index')

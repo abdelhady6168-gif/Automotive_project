@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ManufacturerController as AdminManufacturerController;
 use App\Http\Controllers\Admin\ManufacturerMilestoneController;
 use App\Http\Controllers\Admin\VehicleController as AdminVehicleController;
+use App\Http\Controllers\Admin\VehicleImageController;
 use App\Http\Controllers\Auth\AdminLoginController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\HomeController;
@@ -95,5 +96,16 @@ Route::prefix('admin')->name('admin.')->group(function () {
         // Vehicles: all seven CRUD routes (list and details from Stage 7C-1,
         // create/edit/delete from Stage 7C-2). {vehicle} is the slug.
         Route::resource('vehicles', AdminVehicleController::class);
+
+        // A vehicle's photographs (Stage 7C-3), nested and scoped like the
+        // milestones: /admin/vehicles/{vehicle}/images/{image}/edit.
+        // They are listed on the vehicle's page, so there is no index/show.
+        Route::resource('vehicles.images', VehicleImageController::class)
+            ->except(['index', 'show'])
+            ->scoped();
+        // Move one photograph up or down within its type (exterior/interior).
+        Route::patch('/vehicles/{vehicle}/images/{image}/move', [VehicleImageController::class, 'move'])
+            ->scopeBindings()
+            ->name('vehicles.images.move');
     });
 });

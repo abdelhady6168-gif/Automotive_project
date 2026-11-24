@@ -47,6 +47,20 @@ return [
             'report' => false,
         ],
 
+        // Photographs uploaded in the Admin Panel (Stage 7C-3). Files live in
+        // public/uploads, so they are served directly like public/images,
+        // without `php artisan storage:link`. The folder is excluded from Git.
+        // Paths in the database keep the site's usual format, relative to
+        // /public: "uploads/vehicles/{slug}/{random name}.jpg".
+        'uploads' => [
+            'driver' => 'local',
+            'root' => public_path('uploads'),
+            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/uploads',
+            'visibility' => 'public',
+            'throw' => true, // a failed write raises an error instead of returning false
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

@@ -7,5 +7,7 @@
  * forms); scripts here only add conveniences.
  */
 import { initConfirmations } from './admin/confirm';
+import { initImagePreviews } from './admin/image-preview';
 
 initConfirmations(); // forms with data-confirm="…" ask before submitting
+initImagePreviews(); // file inputs with data-image-preview show the chosen photograph

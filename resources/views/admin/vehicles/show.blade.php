@@ -83,13 +83,23 @@
         </section>
     @endforeach
 
-    {{-- Photographs, in the order the public page uses them --}}
+    {{--
+        Photographs, in the order the public page uses them. Exterior and
+        interior each have their own order; the buttons below send the
+        forms to Admin\VehicleImageController (add, edit, move, delete).
+    --}}
+    <div id="photographs"></div>
     @foreach (['Exterior' => [$vehicle->exteriorImages, $exteriorRole], 'Interior' => [$vehicle->interiorImages, $interiorRole]] as $type => [$images, $role])
         <section class="mb-12" aria-label="{{ $type }} photographs">
-            <h2 class="tech-label mb-4 flex items-center gap-3 text-muted">
-                <span class="text-red">{{ $images->count() }}</span><span class="h-px w-8 bg-border"></span>
-                {{ $type }} {{ str('photograph')->plural($images->count()) }}
-            </h2>
+            <div class="mb-4 flex flex-wrap items-end justify-between gap-4">
+                <h2 class="tech-label flex items-center gap-3 text-muted">
+                    <span class="text-red">{{ $images->count() }}</span><span class="h-px w-8 bg-border"></span>
+                    {{ $type }} {{ str('photograph')->plural($images->count()) }}
+                </h2>
+                <a href="{{ route('admin.vehicles.images.create', [$vehicle, 'type' => strtolower($type)]) }}" class="admin-button-secondary">
+                    Add {{ strtolower($type) }} photograph
+                </a>
+            </div>
             @if ($images->isEmpty())
                 <p class="admin-panel px-6 py-8 text-sm text-muted">
                     No {{ strtolower($type) }} photographs. The public page shows the “Photography acquisition pending” notice instead.
@@ -107,6 +117,32 @@
                                     <a href="{{ $image->source_url }}" class="underline underline-offset-2" target="_blank" rel="noreferrer">{{ $image->source_name }}</a> ·
                                     {{ $image->license }}
                                 </p>
+                                <p class="tech-label mt-3 text-white/35">{{ $imageStorage->isUploaded($image->path) ? 'Uploaded' : 'Project file' }}</p>
+                            </div>
+                            {{-- Row 1: order within this type. Row 2: edit and delete. --}}
+                            <div class="flex min-h-11 items-baseline gap-5 border-t border-border px-4 pt-3">
+                                @if ($images->count() === 1)
+                                    <span class="admin-action cursor-default text-white/30">Only photograph</span>
+                                @endif
+                                @foreach (['up' => '↑ Up', 'down' => '↓ Down'] as $direction => $label)
+                                    @if (($direction === 'up' && ! $loop->parent->first) || ($direction === 'down' && ! $loop->parent->last))
+                                        <form method="POST" action="{{ route('admin.vehicles.images.move', [$vehicle, $image]) }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="direction" value="{{ $direction }}">
+                                            <button type="submit" class="admin-action" aria-label="Move {{ $direction }}">{{ $label }}</button>
+                                        </form>
+                                    @endif
+                                @endforeach
+                            </div>
+                            <div class="flex items-baseline gap-5 px-4 pb-4 pt-1">
+                                <a href="{{ route('admin.vehicles.images.edit', [$vehicle, $image]) }}" class="admin-action">Edit</a>
+                                <form method="POST" action="{{ route('admin.vehicles.images.destroy', [$vehicle, $image]) }}"
+                                      data-confirm="Remove this {{ strtolower($type) }} photograph from {{ $vehicle->fullName() }}?{{ $imageStorage->isUploaded($image->path) ? ' The uploaded file is deleted.' : ' The project file itself is kept.' }}">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="admin-action admin-action-danger">Delete</button>
+                                </form>
                             </div>
                         </li>
                     @endforeach
