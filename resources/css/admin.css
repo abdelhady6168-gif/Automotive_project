@@ -55,12 +55,98 @@
     @apply border-red;
 }
 
+/* Drop-down lists and long texts use the same field look. */
+/* appearance: none replaces the browser's native drop-down frame (which
+   ignores border colours, e.g. the red error border) with our own field
+   look, plus a small chevron drawn in CSS. */
+select.admin-field {
+    @apply cursor-pointer appearance-none pr-12;
+    background-image:
+        linear-gradient(45deg, transparent 50%, #a0a0a0 50%),
+        linear-gradient(135deg, #a0a0a0 50%, transparent 50%);
+    background-position: right 1.4rem center, right 1.05rem center;
+    background-size: .35rem .35rem;
+    background-repeat: no-repeat;
+}
+
+textarea.admin-field {
+    @apply min-h-32 leading-6;
+}
+
+.admin-hint {
+    @apply mt-2 text-xs leading-5 text-white/40;
+}
+
 .admin-error {
     @apply mt-2 text-xs leading-5 text-[#e0605e];
 }
 
 .admin-button {
     @apply inline-flex items-center justify-center gap-3 bg-red px-7 py-4 text-[.65rem] font-medium tracking-[.18em] text-white uppercase transition-colors hover:bg-[#b8201f] disabled:opacity-50;
+}
+
+/* Outlined version, for secondary actions such as "Edit". */
+.admin-button-secondary {
+    @apply inline-flex items-center justify-center gap-3 border border-border px-7 py-4 text-[.65rem] font-medium tracking-[.18em] text-white uppercase transition-colors hover:border-white;
+}
+
+/* Small text actions in tables: View · Edit · Delete. */
+.admin-action {
+    @apply cursor-pointer text-[.62rem] tracking-[.18em] text-muted uppercase transition-colors hover:text-white;
+}
+
+.admin-action-danger {
+    @apply hover:text-[#e0605e];
+}
+
+/* ---------- Messages after an action ---------- */
+
+.admin-flash {
+    @apply mb-10 border-l-2 px-5 py-4 text-sm leading-6;
+}
+
+.admin-flash-success {
+    @apply border-red bg-white/[.04] text-white;
+}
+
+.admin-flash-error {
+    @apply border-[#e0605e] bg-red/15 text-white;
+}
+
+/* ---------- Tables ---------- */
+
+.admin-table {
+    @apply w-full border-collapse text-left text-sm;
+}
+
+.admin-table th {
+    @apply border-b border-border px-5 py-4 text-[.62rem] font-medium tracking-[.2em] text-muted uppercase;
+}
+
+.admin-table td {
+    @apply border-b border-border px-5 py-5 align-middle;
+}
+
+.admin-table tbody tr {
+    @apply transition-colors hover:bg-white/[.02];
+}
+
+/* ---------- Read-only details (label / value pairs) ---------- */
+
+.admin-details {
+    @apply grid gap-px border border-border bg-border sm:grid-cols-2;
+}
+
+.admin-details > div {
+    @apply bg-[#101010] px-6 py-5;
+}
+
+.admin-details dt {
+    @apply text-[.62rem] font-medium tracking-[.2em] text-muted uppercase;
+}
+
+.admin-details dd {
+    @apply mt-2 text-sm leading-6 text-white;
 }
 
 /* ---------- Panels ---------- */

@@ -5,7 +5,7 @@
 --}}
 <section class="bg-[#101010] py-28 md:py-40">
     <div class="page-shell">
-        <x-section-title index="02" eyebrow="Three disciplines" title="Curated by" italic="character." />
+        <x-section-title index="02" :eyebrow="$categoryCountWord.' disciplines'" title="Curated by" italic="character." />
 
         <div class="mt-20 space-y-6">
             @foreach ($categories as $category)

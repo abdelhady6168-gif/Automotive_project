@@ -26,6 +26,7 @@
         <div class="admin-shell bg-charcoal text-white">
             <x-admin.sidebar />
             <main id="main" class="admin-main">
+                <x-admin.flash />
                 {{ $slot }}
             </main>
         </div>

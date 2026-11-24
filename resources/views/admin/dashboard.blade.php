@@ -4,12 +4,12 @@
       $activities  the latest AdminActivity entries (App\Services\ActivityLog::recent())
 --}}
 @php
-    // Management sections planned for the next stages. They are shown so the
-    // dashboard's structure is visible, but they are not links until they exist.
+    // The management sections. Those with a 'route' exist; the others are
+    // planned for later stages and are shown, but not linked, until they exist.
     $quickActions = [
         ['label' => 'Manage vehicles', 'text' => 'Create, edit and remove vehicles, their specifications and photographs.'],
-        ['label' => 'Manage manufacturers', 'text' => 'Manufacturer details, timelines and manufacturer pages.'],
-        ['label' => 'Manage categories', 'text' => 'The collections, their texts and header photographs.'],
+        ['label' => 'Manage manufacturers', 'text' => 'Manufacturer details, timelines and manufacturer pages.', 'route' => 'admin.manufacturers.index'],
+        ['label' => 'Manage categories', 'text' => 'The collections, their texts and header photographs.', 'route' => 'admin.categories.index'],
         ['label' => 'Manage 3D models', 'text' => 'Upload, enable and frame each vehicle’s 3D model.'],
         ['label' => 'Edit homepage content', 'text' => 'Homepage texts, photographs and the featured experience.'],
     ];
@@ -95,13 +95,23 @@
             </h2>
             <ul class="mt-6 grid gap-px border border-border bg-border">
                 @foreach ($quickActions as $action)
-                    <li class="bg-[#101010] px-6 py-5" aria-disabled="true">
-                        <div class="flex items-baseline justify-between gap-4">
-                            <span class="font-display text-2xl uppercase text-white/45">{{ $action['label'] }}</span>
-                            <span class="tech-label shrink-0 text-white/35">Upcoming</span>
-                        </div>
-                        <p class="mt-2 text-xs leading-5 text-white/35">{{ $action['text'] }}</p>
-                    </li>
+                    @isset($action['route'])
+                        <li class="bg-[#101010] px-6 py-5">
+                            <a href="{{ route($action['route']) }}" class="group flex items-baseline justify-between gap-4">
+                                <span class="font-display text-2xl uppercase group-hover:text-red">{{ $action['label'] }}</span>
+                                <x-icon name="arrow-right" :size="16" class="shrink-0 text-red" />
+                            </a>
+                            <p class="mt-2 text-xs leading-5 text-muted">{{ $action['text'] }}</p>
+                        </li>
+                    @else
+                        <li class="bg-[#101010] px-6 py-5" aria-disabled="true">
+                            <div class="flex items-baseline justify-between gap-4">
+                                <span class="font-display text-2xl uppercase text-white/45">{{ $action['label'] }}</span>
+                                <span class="tech-label shrink-0 text-white/35">Upcoming</span>
+                            </div>
+                            <p class="mt-2 text-xs leading-5 text-white/35">{{ $action['text'] }}</p>
+                        </li>
+                    @endisset
                 @endforeach
                 <li class="bg-[#101010] px-6 py-5">
                     <a href="{{ route('home') }}" class="group flex items-baseline justify-between gap-4">

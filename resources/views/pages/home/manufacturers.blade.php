@@ -6,7 +6,7 @@
 <section class="bg-charcoal py-28 md:py-40">
     <div class="page-shell">
         <div class="grid gap-12 lg:grid-cols-[.75fr_1.25fr]">
-            <x-section-title index="03" eyebrow="Eleven manufacturers" title="Ideas with a" italic="signature." />
+            <x-section-title index="03" :eyebrow="$manufacturerCountWord.' manufacturers'" title="Ideas with a" italic="signature." />
 
             <div class="border-t border-border">
                 @foreach ($manufacturers as $manufacturer)

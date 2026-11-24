@@ -4,6 +4,7 @@ use App\Http\Middleware\EnsureUserIsAdmin;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -16,6 +17,15 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,
         ]);
+
+        // Check "is this an administrator?" BEFORE Laravel looks up the
+        // {category}/{manufacturer} in the URL (route model binding). A
+        // non-administrator then always gets 403, and can never find out
+        // from a 404 which slugs exist.
+        $middleware->prependToPriorityList(
+            before: SubstituteBindings::class,
+            prepend: EnsureUserIsAdmin::class,
+        );
 
         // Where Laravel's "auth" middleware sends a visitor who is not signed in.
         // Only the Admin Panel needs signing in so far (visitor accounts come later).

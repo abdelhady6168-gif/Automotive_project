@@ -1,6 +1,9 @@
 <?php
 
+use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\ManufacturerController as AdminManufacturerController;
+use App\Http\Controllers\Admin\ManufacturerMilestoneController;
 use App\Http\Controllers\Auth\AdminLoginController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\HomeController;
@@ -68,5 +71,24 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::middleware(['auth', 'admin'])->group(function () {
         Route::get('/', DashboardController::class)->name('dashboard');
         Route::post('/logout', [AdminLoginController::class, 'destroy'])->name('logout');
+
+        // Resource routes: one line creates the seven conventional CRUD routes
+        // (index, create, store, show, edit, update, destroy), e.g.
+        //   GET    /admin/categories                admin.categories.index
+        //   POST   /admin/categories                admin.categories.store
+        //   PUT    /admin/categories/{category}     admin.categories.update
+        //   DELETE /admin/categories/{category}     admin.categories.destroy
+        // {category} and {manufacturer} are slugs (route model binding).
+        Route::resource('categories', AdminCategoryController::class);
+        Route::resource('manufacturers', AdminManufacturerController::class);
+
+        // Milestones are nested inside their manufacturer:
+        //   /admin/manufacturers/{manufacturer}/milestones/{milestone}/edit
+        // scoped() makes Laravel find the milestone THROUGH that manufacturer,
+        // so another manufacturer's milestone can never be opened this way.
+        // They are listed on the manufacturer's page, so there is no index/show.
+        Route::resource('manufacturers.milestones', ManufacturerMilestoneController::class)
+            ->except(['index', 'show'])
+            ->scoped();
     });
 });

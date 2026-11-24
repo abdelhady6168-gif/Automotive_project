@@ -7,7 +7,14 @@
     on the server by the "auth" and "admin" middleware.
 --}}
 @php
-    $upcoming = ['Vehicles', 'Manufacturers', 'Categories', '3D models', 'Homepage'];
+    // route: the section's list page; active: which route names highlight it.
+    $sections = [
+        ['label' => 'Categories', 'route' => 'admin.categories.index', 'active' => 'admin.categories.*'],
+        ['label' => 'Manufacturers', 'route' => 'admin.manufacturers.index', 'active' => 'admin.manufacturers.*'],
+        ['label' => 'Vehicles'],
+        ['label' => '3D models'],
+        ['label' => 'Homepage content'],
+    ];
     $admin = auth()->user();
 @endphp
 
@@ -22,10 +29,15 @@
            @if (request()->routeIs('admin.dashboard')) aria-current="page" @endif>Dashboard</a>
 
         <p class="tech-label mt-8 mb-2 px-6 text-white/35">Manage</p>
-        @foreach ($upcoming as $section)
-            <span class="admin-nav-link" aria-disabled="true">
-                {{ $section }} <span class="text-[.55rem] tracking-[.2em]">Soon</span>
-            </span>
+        @foreach ($sections as $section)
+            @isset($section['route'])
+                <a href="{{ route($section['route']) }}" class="admin-nav-link"
+                   @if (request()->routeIs($section['active'])) aria-current="page" @endif>{{ $section['label'] }}</a>
+            @else
+                <span class="admin-nav-link" aria-disabled="true">
+                    {{ $section['label'] }} <span class="text-[.55rem] tracking-[.2em]">Soon</span>
+                </span>
+            @endisset
         @endforeach
     </nav>
 
