@@ -92,8 +92,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
             ->except(['index', 'show'])
             ->scoped();
 
-        // Vehicles: the list and the details page (Stage 7C-1). Creating,
-        // editing and deleting are added in Stage 7C-2.
-        Route::resource('vehicles', AdminVehicleController::class)->only(['index', 'show']);
+        // Vehicles: all seven CRUD routes (list and details from Stage 7C-1,
+        // create/edit/delete from Stage 7C-2). {vehicle} is the slug.
+        Route::resource('vehicles', AdminVehicleController::class);
     });
 });

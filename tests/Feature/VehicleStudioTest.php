@@ -156,15 +156,24 @@ class VehicleStudioTest extends TestCase
         $this->assertEquals(app(Vehicle3DService::class)->studioFor($vehicle), $this->studioJson($html));
     }
 
-    public function test_a_vehicle_without_a_studio_entry_has_no_studio_section(): void
+    public function test_a_vehicle_without_a_studio_entry_shows_the_reserved_studio(): void
     {
+        // Stage 7C-2: a vehicle created in the Admin Panel has no entry in
+        // config/vehicle_3d.php yet. It gets the default entry (coupe framing,
+        // loading off), so its page shows "3D model reserved" like the others.
         Config::set('vehicle_3d.vehicles', collect(config('vehicle_3d.vehicles'))->except('bmw-m5')->all());
 
-        $this->get(route('vehicles.show', 'bmw-m5'))
+        $html = $this->get(route('vehicles.show', 'bmw-m5'))
             ->assertOk()
-            ->assertDontSee('eight-scene 3D study')
-            ->assertDontSee('data-vehicle-studio', false)
-            ->assertSee('A machine with a');
+            ->assertSee('M5 eight-scene 3D study')
+            ->assertSee('3D model reserved')
+            ->assertSee('/models/vehicles/bmw-m5.glb')
+            ->assertSee('A machine with a')
+            ->getContent();
+
+        $studio = $this->studioJson($html);
+        $this->assertNull($studio['modelUrl']); // nothing is ever requested
+        $this->assertSame(8.8, (float) $studio['framing']['cameraDistance']); // the coupe preset
     }
 
     public function test_the_preparing_message_is_hidden_until_the_script_starts(): void

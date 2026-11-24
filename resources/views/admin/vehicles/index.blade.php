@@ -9,7 +9,9 @@
 
 <x-layouts.admin title="Vehicles">
     <x-admin.page-header eyebrow="Manage / Vehicles" title="Vehicles."
-        :text="$totalVehicles.' vehicles in the collection, in their curated order. Open a vehicle to see all of its details and photographs.'" />
+        :text="$totalVehicles.' vehicles in the collection, in their curated order. Open a vehicle to see all of its details and photographs.'">
+        <a href="{{ route('admin.vehicles.create') }}" class="admin-button">New vehicle</a>
+    </x-admin.page-header>
 
     <form method="GET" action="{{ route('admin.vehicles.index') }}" class="admin-panel mb-8 grid items-end gap-6 p-6 md:grid-cols-[1.4fr_1fr_1fr_auto]" role="search">
         <x-admin.field name="q" label="Search">
@@ -77,6 +79,7 @@
                             <td>
                                 <div class="flex items-baseline justify-end gap-5">
                                     <a href="{{ route('admin.vehicles.show', $vehicle) }}" class="admin-action">View</a>
+                                    <a href="{{ route('admin.vehicles.edit', $vehicle) }}" class="admin-action">Edit</a>
                                     <a href="{{ route('vehicles.show', $vehicle) }}" class="admin-action">Website</a>
                                 </div>
                             </td>

@@ -1,6 +1,6 @@
 {{--
     One vehicle (Admin\VehicleController::show): every field, grouped as on
-    the edit form (Stage 7C-2), the photographs in display order with their
+    the edit form, the photographs in display order with their
     credits, and the read-only 3D state ($status3D, Vehicle3DService::statusFor).
 --}}
 @php
@@ -47,7 +47,8 @@
 <x-layouts.admin :title="$vehicle->fullName()">
     <x-admin.page-header :eyebrow="'Manage / Vehicles / '.$vehicle->manufacturer->name" :title="$vehicle->model.'.'">
         <a href="{{ route('vehicles.show', $vehicle) }}" class="text-link">View on website</a>
-        <a href="{{ route('admin.vehicles.index') }}" class="admin-button-secondary">All vehicles</a>
+        <a href="{{ route('admin.vehicles.edit', $vehicle) }}" class="admin-button-secondary">Edit</a>
+        @include('admin.vehicles.delete-form', ['vehicle' => $vehicle])
     </x-admin.page-header>
 
     {{-- Relationships --}}

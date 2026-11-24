@@ -23,8 +23,10 @@ class Vehicle3DService
     ];
 
     /**
-     * Everything the studio section needs, or null when the vehicle has no
-     * studio entry (the section is then left out, as in the concept).
+     * Everything the studio section needs, or null for a vehicle with a
+     * dedicated experience (the Jesko), which has its own page instead.
+     * A vehicle without an entry in config/vehicle_3d.php gets the default
+     * entry (defaultEntry()): the studio with "3D model reserved".
      *
      * @return array{
      *     modelPath: string, modelUrl: ?string, modelAvailable: bool,
@@ -35,11 +37,12 @@ class Vehicle3DService
      */
     public function studioFor(Vehicle $vehicle): ?array
     {
-        $entry = config('vehicle_3d.vehicles')[$vehicle->slug] ?? null;
-
-        if ($entry === null) {
+        // The Jesko has its own dedicated experience instead of the shared studio.
+        if ($vehicle->has_3d_experience) {
             return null;
         }
+
+        $entry = config('vehicle_3d.vehicles')[$vehicle->slug] ?? $this->defaultEntry($vehicle);
 
         $preset = config('vehicle_3d.presets')[$entry['preset']]
             ?? throw new InvalidArgumentException("Unknown 3D framing preset [{$entry['preset']}] for [{$vehicle->slug}].");
@@ -116,8 +119,8 @@ class Vehicle3DService
      * public pages:
      *   'Dedicated experience'  the Jesko: its own 3D page, model available
      *   'Model available'       shared studio with an enabled, existing model
-     *   'Model reserved'        shared studio, no model yet ("3D model reserved")
-     *   'No 3D entry'           not in config/vehicle_3d.php (e.g. a new vehicle)
+     *   'Model reserved'        shared studio, no model yet ("3D model reserved"),
+     *                           including vehicles not in config/vehicle_3d.php
      *
      * @return array{label: string, available: bool}
      */
@@ -130,10 +133,7 @@ class Vehicle3DService
             return ['label' => $available ? 'Dedicated experience' : 'Dedicated experience, model missing', 'available' => $available];
         }
 
-        $entry = config('vehicle_3d.vehicles')[$vehicle->slug] ?? null;
-        if ($entry === null) {
-            return ['label' => 'No 3D entry', 'available' => false];
-        }
+        $entry = config('vehicle_3d.vehicles')[$vehicle->slug] ?? $this->defaultEntry($vehicle);
 
         return $this->modelIsAvailable($entry)
             ? ['label' => 'Model available', 'available' => true]
@@ -154,6 +154,22 @@ class Vehicle3DService
         return [
             'available' => count(array_filter($entries, fn (array $entry) => $this->modelIsAvailable($entry))),
             'total' => count($entries),
+        ];
+    }
+
+    /**
+     * The settings for a vehicle that has no entry in config/vehicle_3d.php
+     * yet (e.g. one created in the Admin Panel): the standard coupe framing,
+     * the path where its model would go, and loading switched OFF. Its page
+     * then shows the studio with "3D model reserved", like every other
+     * vehicle without a model. Stage 7D makes these settings editable.
+     */
+    private function defaultEntry(Vehicle $vehicle): array
+    {
+        return [
+            'preset' => 'coupe',
+            'model' => "models/vehicles/{$vehicle->slug}.glb",
+            'enabled' => false,
         ];
     }
 
