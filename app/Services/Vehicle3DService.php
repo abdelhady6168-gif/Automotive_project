@@ -111,6 +111,23 @@ class Vehicle3DService
     }
 
     /**
+     * How many configured 3D models are actually available (switched on and
+     * file present), using the same rule as the public pages, and how many
+     * are configured in total. Shown on the admin dashboard.
+     *
+     * @return array{available: int, total: int}
+     */
+    public function modelCounts(): array
+    {
+        $entries = [...config('vehicle_3d.vehicles'), ...config('vehicle_3d.experiences')];
+
+        return [
+            'available' => count(array_filter($entries, fn (array $entry) => $this->modelIsAvailable($entry))),
+            'total' => count($entries),
+        ];
+    }
+
+    /**
      * A model is only loaded when it is switched on AND its file exists, so a
      * missing file never causes a failed request on the page.
      */

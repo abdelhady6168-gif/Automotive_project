@@ -16,6 +16,10 @@ class User extends Authenticatable
     /**
      * The attributes that are mass assignable.
      *
+     * is_admin is deliberately NOT listed: mass assignment (create($request->all()),
+     * fill(...)) can never make someone an administrator. Only code that sets
+     * $user->is_admin explicitly can, which is AdminUserSeeder.
+     *
      * @var list<string>
      */
     protected $fillable = [
@@ -43,7 +47,8 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
-            'password' => 'hashed',
+            'password' => 'hashed', // a plain password assigned here is hashed automatically (bcrypt)
+            'is_admin' => 'boolean',
         ];
     }
 }

@@ -20,6 +20,10 @@
     <php>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <!-- Throwaway administrator for automated tests only (never a real account). -->
+        <env name="ADMIN_NAME" value="Test Administrator"/>
+        <env name="ADMIN_EMAIL" value="admin@automotive.test"/>
+        <env name="ADMIN_PASSWORD" value="test-password-for-phpunit"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>

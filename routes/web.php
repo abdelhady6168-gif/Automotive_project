@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Auth\AdminLoginController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ManufacturerController;
@@ -41,3 +43,30 @@ Route::get('/manufacturers/{manufacturer}', [ManufacturerController::class, 'sho
 Route::get('/search', SearchController::class)
     ->middleware('throttle:60,1')
     ->name('search');
+
+/*
+|--------------------------------------------------------------------------
+| Admin Panel (/admin)
+|--------------------------------------------------------------------------
+|
+| prefix('admin') puts every URL below under /admin; name('admin.') starts
+| every route name with "admin.", e.g. admin.dashboard. There is no
+| registration route: the only administrator is created by AdminUserSeeder.
+|
+*/
+
+Route::prefix('admin')->name('admin.')->group(function () {
+    // Only for visitors who are NOT signed in ("guest"); a signed-in
+    // administrator opening /admin/login is sent to the dashboard instead.
+    Route::middleware('guest')->group(function () {
+        Route::get('/login', [AdminLoginController::class, 'create'])->name('login');
+        Route::post('/login', [AdminLoginController::class, 'store'])->name('login.store');
+    });
+
+    // Everything else: "auth" sends guests to the login page, then "admin"
+    // (EnsureUserIsAdmin) answers 403 to signed-in users who are not administrators.
+    Route::middleware(['auth', 'admin'])->group(function () {
+        Route::get('/', DashboardController::class)->name('dashboard');
+        Route::post('/logout', [AdminLoginController::class, 'destroy'])->name('logout');
+    });
+});

@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
             ManufacturerPageSeeder::class, // needs manufacturers and categories
             VehicleSeeder::class,
             VehicleExperienceSeeder::class, // needs vehicles
+            AdminUserSeeder::class,         // the main administrator, from .env (ADMIN_*)
         ]);
     }
 }
