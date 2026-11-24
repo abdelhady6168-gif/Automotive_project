@@ -59,6 +59,23 @@ class VehiclePageTest extends TestCase
             ], false);
     }
 
+    public function test_the_hero_photograph_is_the_background_of_the_opening_screen(): void
+    {
+        // Stage 7C-4: the shared figure component adds `relative`, which used to win
+        // over `absolute` and pushed the title below the photograph. The hero forces
+        // absolute positioning and keeps the photo credit above its gradients.
+        $html = $this->page('aston-martin-db12');
+
+        $this->assertStringContainsString(
+            '<figure class="group relative overflow-hidden bg-black absolute! inset-0 h-full [&>figcaption]:z-10" data-image-figure>',
+            $html,
+        );
+        // Only the hero is changed: the design photographs keep their own classes.
+        $this->assertStringContainsString('<figure class="group relative overflow-hidden bg-black min-h-[54vw] md:min-h-[680px]" data-image-figure>', $html);
+        // Twice: the hero figure and its "image unavailable" fallback template, which reuses its classes.
+        $this->assertSame(2, substr_count($html, 'absolute!'));
+    }
+
     public function test_the_sections_appear_in_the_concept_order(): void
     {
         $this->get(route('vehicles.show', 'bmw-m4-csl'))

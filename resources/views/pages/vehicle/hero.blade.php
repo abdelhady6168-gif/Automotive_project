@@ -1,7 +1,16 @@
 {{-- Hero: first exterior photograph, "Manufacturer / generation", the model name, headline and three figures. --}}
 <section class="relative min-h-[100svh] overflow-hidden bg-black">
     @if ($heroImage)
-        <x-vehicle-image-figure :image="$heroImage" :eager="true" class="absolute inset-0 h-full" />
+        {{--
+            The photograph is the hero's BACKGROUND, behind the gradients and the text.
+            The shared figure component always adds the class `relative`, and in the
+            compiled CSS `.relative` wins over `.absolute`; so `absolute!` (Tailwind's
+            "important" form) is needed here. Without it the photograph took up its own
+            space and pushed the title below the first screen (Stage 7C-4).
+            [&>figcaption]:z-10 keeps the photo credit above the hero's bottom gradient,
+            which would otherwise cover it completely.
+        --}}
+        <x-vehicle-image-figure :image="$heroImage" :eager="true" class="absolute! inset-0 h-full [&>figcaption]:z-10" />
     @else
         <div class="absolute inset-0 [background:radial-gradient(circle_at_68%_38%,#3b1414_0%,#111_28%,#050505_68%)]"></div>
     @endif
