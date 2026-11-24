@@ -111,6 +111,36 @@ class Vehicle3DService
     }
 
     /**
+     * A short description of a vehicle's 3D state for the Admin Panel (read
+     * only; 3D management arrives in Stage 7D). Uses the same rules as the
+     * public pages:
+     *   'Dedicated experience'  the Jesko: its own 3D page, model available
+     *   'Model available'       shared studio with an enabled, existing model
+     *   'Model reserved'        shared studio, no model yet ("3D model reserved")
+     *   'No 3D entry'           not in config/vehicle_3d.php (e.g. a new vehicle)
+     *
+     * @return array{label: string, available: bool}
+     */
+    public function statusFor(Vehicle $vehicle): array
+    {
+        $experience = config('vehicle_3d.experiences')[$vehicle->slug] ?? null;
+        if ($vehicle->has_3d_experience && $experience !== null) {
+            $available = $this->modelIsAvailable($experience);
+
+            return ['label' => $available ? 'Dedicated experience' : 'Dedicated experience, model missing', 'available' => $available];
+        }
+
+        $entry = config('vehicle_3d.vehicles')[$vehicle->slug] ?? null;
+        if ($entry === null) {
+            return ['label' => 'No 3D entry', 'available' => false];
+        }
+
+        return $this->modelIsAvailable($entry)
+            ? ['label' => 'Model available', 'available' => true]
+            : ['label' => 'Model reserved', 'available' => false];
+    }
+
+    /**
      * How many configured 3D models are actually available (switched on and
      * file present), using the same rule as the public pages, and how many
      * are configured in total. Shown on the admin dashboard.

@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ManufacturerController as AdminManufacturerController;
 use App\Http\Controllers\Admin\ManufacturerMilestoneController;
+use App\Http\Controllers\Admin\VehicleController as AdminVehicleController;
 use App\Http\Controllers\Auth\AdminLoginController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\HomeController;
@@ -90,5 +91,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::resource('manufacturers.milestones', ManufacturerMilestoneController::class)
             ->except(['index', 'show'])
             ->scoped();
+
+        // Vehicles: the list and the details page (Stage 7C-1). Creating,
+        // editing and deleting are added in Stage 7C-2.
+        Route::resource('vehicles', AdminVehicleController::class)->only(['index', 'show']);
     });
 });

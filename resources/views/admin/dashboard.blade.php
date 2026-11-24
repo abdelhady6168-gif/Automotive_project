@@ -7,7 +7,7 @@
     // The management sections. Those with a 'route' exist; the others are
     // planned for later stages and are shown, but not linked, until they exist.
     $quickActions = [
-        ['label' => 'Manage vehicles', 'text' => 'Create, edit and remove vehicles, their specifications and photographs.'],
+        ['label' => 'Manage vehicles', 'text' => 'Create, edit and remove vehicles, their specifications and photographs.', 'route' => 'admin.vehicles.index'],
         ['label' => 'Manage manufacturers', 'text' => 'Manufacturer details, timelines and manufacturer pages.', 'route' => 'admin.manufacturers.index'],
         ['label' => 'Manage categories', 'text' => 'The collections, their texts and header photographs.', 'route' => 'admin.categories.index'],
         ['label' => 'Manage 3D models', 'text' => 'Upload, enable and frame each vehicle’s 3D model.'],

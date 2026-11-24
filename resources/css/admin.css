@@ -154,3 +154,13 @@ textarea.admin-field {
 .admin-panel {
     @apply border border-border bg-[#101010];
 }
+
+/* ---------- Page links (resources/views/admin/pagination.blade.php) ---------- */
+
+.admin-page {
+    @apply block min-w-11 bg-[#101010] px-4 py-3 text-center text-[.62rem] tracking-[.18em] uppercase transition-colors;
+}
+
+a.admin-page:hover {
+    @apply bg-white/[.06] text-white;
+}

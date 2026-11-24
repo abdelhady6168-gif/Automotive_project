@@ -32,6 +32,16 @@ class VehicleService
      */
     public function filter(VehicleFilters $filters): Collection
     {
+        return $this->filteredQuery($filters)->get();
+    }
+
+    /**
+     * The same filtering as filter(), but as a query that has not run yet,
+     * so the caller can still add to it, e.g. ->paginate(15) in the Admin
+     * Panel's vehicle list. Both use exactly the same search rules.
+     */
+    public function filteredQuery(VehicleFilters $filters): Builder
+    {
         $query = $this->baseQuery();
 
         if ($filters->getSearchTerm() !== null) {
@@ -48,7 +58,7 @@ class VehicleService
 
         $this->applySort($query, $filters->getSort());
 
-        return $query->get();
+        return $query;
     }
 
     /**

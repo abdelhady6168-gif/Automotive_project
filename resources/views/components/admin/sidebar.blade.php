@@ -11,7 +11,7 @@
     $sections = [
         ['label' => 'Categories', 'route' => 'admin.categories.index', 'active' => 'admin.categories.*'],
         ['label' => 'Manufacturers', 'route' => 'admin.manufacturers.index', 'active' => 'admin.manufacturers.*'],
-        ['label' => 'Vehicles'],
+        ['label' => 'Vehicles', 'route' => 'admin.vehicles.index', 'active' => 'admin.vehicles.*'],
         ['label' => '3D models'],
         ['label' => 'Homepage content'],
     ];

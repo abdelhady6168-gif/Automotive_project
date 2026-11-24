@@ -142,12 +142,13 @@ class AdminDashboardTest extends TestCase
             ->assertSeeInOrder(['Manage vehicles', 'Manage manufacturers', 'Manage categories', 'Manage 3D models', 'Edit homepage content'])
             ->getContent();
 
-        // Built sections are links (Stage 7B: categories and manufacturers)…
+        // Built sections are links (7B: categories and manufacturers, 7C: vehicles)…
         $this->assertStringContainsString('href="'.route('admin.categories.index').'"', $html);
         $this->assertStringContainsString('href="'.route('admin.manufacturers.index').'"', $html);
-        // …planned ones (vehicles, 3D models, homepage) are marked as upcoming, not linked.
-        $this->assertSame(3, substr_count($html, '>Upcoming</span>'));
-        $this->assertSame(3, substr_count($html, '>Soon</span>'));
+        $this->assertStringContainsString('href="'.route('admin.vehicles.index').'"', $html);
+        // …planned ones (3D models, homepage) are marked as upcoming, not linked.
+        $this->assertSame(2, substr_count($html, '>Upcoming</span>'));
+        $this->assertSame(2, substr_count($html, '>Soon</span>'));
 
         // Every link on the dashboard leads to a working page.
         preg_match_all('~href="('.preg_quote(url('/'), '~').'[^"#]*)"~', $html, $matches);
