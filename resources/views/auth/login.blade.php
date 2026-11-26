@@ -1,10 +1,9 @@
 {{--
-    Administrator sign-in (AdminLoginController::create, POST to ::store).
-    The background reuses the Jesko hero's dark red glow and red rule.
-    $errors is filled by Laravel when validation or sign-in fails; old('email')
-    puts the typed email back (the password is never sent back).
+    The one sign-in page, for administrators and website users alike
+    (UserLoginController::create, POST to ::store). After signing in,
+    administrators go to the Admin Panel and everyone else to the homepage.
 --}}
-<x-layouts.admin title="Sign in" :sidebar="false">
+<x-layouts.admin title="Sign in" :sidebar="false" brand="Automotive">
     <section class="relative grid min-h-screen place-items-center overflow-hidden bg-black px-5 py-16">
         <div class="absolute inset-0 opacity-60 [background:radial-gradient(circle_at_68%_45%,#321010_0%,#0a0a0a_28%,#000_67%)]"></div>
         <div class="absolute inset-x-0 bottom-[22%] h-px bg-gradient-to-r from-transparent via-red/70 to-transparent"></div>
@@ -12,12 +11,12 @@
         <div class="relative w-full max-w-md">
             <x-site.wordmark :href="route('home')" />
 
-            <p class="tech-label mt-16 text-red">Administration / Restricted</p>
+            <p class="tech-label mt-16 text-red">Exhibition / Members</p>
             <h1 class="mt-5 font-display text-6xl font-semibold uppercase leading-[.85] md:text-7xl">Sign in.</h1>
-            <p class="mt-5 text-sm leading-7 text-muted">The exhibition archive is managed by its administrator only.</p>
+            <p class="mt-5 text-sm leading-7 text-muted">Welcome back to the exhibition.</p>
 
-            <form method="POST" action="{{ route('admin.login.store') }}" class="mt-10 space-y-7">
-                @csrf {{-- hidden token: Laravel rejects a POST without it (CSRF protection) --}}
+            <form method="POST" action="{{ route('login.store') }}" class="mt-10 space-y-7">
+                @csrf
 
                 <div>
                     <label for="email" class="tech-label text-muted">Email</label>
@@ -47,6 +46,9 @@
                 <button type="submit" class="admin-button w-full">Sign in</button>
             </form>
 
+            <p class="mt-8 text-sm text-muted">
+                New here? <a href="{{ route('register') }}" class="text-white underline decoration-red underline-offset-4">Create an account</a>
+            </p>
             <a href="{{ route('home') }}" class="text-link mt-12">Return to the exhibition</a>
         </div>
     </section>

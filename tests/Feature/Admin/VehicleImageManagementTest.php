@@ -79,8 +79,8 @@ class VehicleImageManagementTest extends TestCase
     {
         $image = $this->vehicle('bmw-m5')->images()->first();
 
-        $this->get(route('admin.vehicles.images.create', 'bmw-m5'))->assertRedirect(route('admin.login'));
-        $this->post(route('admin.vehicles.images.store', 'bmw-m5'), ['photo' => TestImages::jpeg(), ...$this->credits()])->assertRedirect(route('admin.login'));
+        $this->get(route('admin.vehicles.images.create', 'bmw-m5'))->assertRedirect(route('login'));
+        $this->post(route('admin.vehicles.images.store', 'bmw-m5'), ['photo' => TestImages::jpeg(), ...$this->credits()])->assertRedirect(route('login'));
 
         $visitor = User::factory()->create();
         $this->actingAs($visitor)->post(route('admin.vehicles.images.store', 'bmw-m5'), ['photo' => TestImages::jpeg(), ...$this->credits()])->assertForbidden();

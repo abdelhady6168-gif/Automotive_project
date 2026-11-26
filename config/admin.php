@@ -21,4 +21,11 @@ return [
     'name' => env('ADMIN_NAME'),
     'email' => env('ADMIN_EMAIL'),
     'password' => env('ADMIN_PASSWORD'),
+
+    // The read-only demonstration administrator for employers and recruiters,
+    // created by: php artisan admin:demo-account (the password is generated
+    // then, never stored here). This account can open every Admin Panel page,
+    // but EnsureUserIsAdmin refuses every change it tries to make.
+    'demo_email' => env('DEMO_ADMIN_EMAIL', 'employer-demo@yourdomain.com'),
+    'demo_name' => env('DEMO_ADMIN_NAME', 'Employer Demo'),
 ];

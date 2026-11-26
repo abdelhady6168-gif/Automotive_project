@@ -52,10 +52,19 @@ class VehicleDirectoryTest extends TestCase
             ->assertSee('<section class="border-t border-border bg-[#111] py-20 md:py-28">', false);
     }
 
-    public function test_the_vehicles_link_in_the_header_is_marked_active(): void
+    public function test_the_directory_works_without_a_vehicles_item_in_the_header(): void
     {
-        $this->get(route('vehicles.index'))
-            ->assertSee('class="nav-link flex items-center gap-1.5 active"', false);
+        // The header no longer has a Vehicles menu, but the directory itself is unchanged.
+        $html = $this->get(route('vehicles.index'))
+            ->assertOk()
+            ->assertSee('The complete collection / 33')
+            ->getContent();
+        $this->assertCount(33, $this->vehicleLinksOn($html));
+
+        $this->assertSame(1, preg_match('/<nav[^>]*aria-label="Primary"[^>]*>(.*?)<\/nav>/s', $html, $header));
+        $this->assertStringNotContainsString('Vehicles', $header[1]);
+        $this->assertStringNotContainsString('href="'.route('vehicles.index').'"', $header[1]);
+        $this->assertStringNotContainsString('active', $header[1]); // no other item claims this page
     }
 
     public function test_the_counts_come_from_the_database(): void

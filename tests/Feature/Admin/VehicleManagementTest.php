@@ -35,8 +35,8 @@ class VehicleManagementTest extends TestCase
 
     public function test_guests_are_redirected_and_normal_users_are_refused(): void
     {
-        $this->get(route('admin.vehicles.index'))->assertRedirect(route('admin.login'));
-        $this->get(route('admin.vehicles.show', 'aston-martin-db12'))->assertRedirect(route('admin.login'));
+        $this->get(route('admin.vehicles.index'))->assertRedirect(route('login'));
+        $this->get(route('admin.vehicles.show', 'aston-martin-db12'))->assertRedirect(route('login'));
 
         $visitor = User::factory()->create();
         $this->actingAs($visitor)->get(route('admin.vehicles.index'))->assertForbidden();

@@ -23,10 +23,35 @@ class SiteLayoutTest extends TestCase
         $response->assertOk()
             ->assertSee('Skip to content')
             ->assertSee('aria-label="Automotive home"', false)
-            ->assertSeeInOrder(['Home', 'Categories', 'Manufacturers', 'Vehicles', 'Compare', 'About Us'])
+            ->assertSeeInOrder(['Home', 'Categories', 'Manufacturers', 'Compare', 'About Us'])
             ->assertSee('aria-label="Search the collection"', false)
             ->assertSee('aria-label="Open menu"', false)
             ->assertSee('<main id="main">', false);
+    }
+
+    /** The HTML of one <nav> in the header, found by its aria-label. */
+    private function navigation(string $html, string $label): string
+    {
+        $this->assertSame(1, preg_match('/<nav[^>]*aria-label="'.$label.'"[^>]*>(.*?)<\/nav>/s', $html, $match), "Navigation [{$label}] not found");
+
+        return $match[1];
+    }
+
+    public function test_the_header_has_no_vehicles_menu_but_the_vehicle_pages_remain(): void
+    {
+        $html = $this->get(route('home'))->getContent();
+
+        foreach (['Primary', 'Mobile primary'] as $label) {
+            $nav = $this->navigation($html, $label);
+            $this->assertStringNotContainsString('Vehicles', $nav, "[{$label}] still has a Vehicles entry");
+            $this->assertStringNotContainsString('href="'.route('vehicles.index').'"', $nav);
+            $this->assertStringContainsString('Categories', $nav);
+        }
+
+        // Only the menu entry is gone: the archive, the collections and the vehicle pages still work.
+        $this->get(route('vehicles.index'))->assertOk();
+        $this->get(route('categories.show', 'luxury'))->assertOk();
+        $this->get(route('vehicles.show', 'aston-martin-db12'))->assertOk();
     }
 
     public function test_category_menus_link_to_every_collection_from_the_database(): void
@@ -38,8 +63,7 @@ class SiteLayoutTest extends TestCase
                 ->assertSee('href="'.route('categories.show', $category).'"', false);
         }
 
-        $response->assertSeeInOrder(['Luxury Cars', 'Sports Cars', 'Pickup Trucks', 'View All Vehicles'])
-            ->assertSee('href="'.route('vehicles.index').'"', false)
+        $response->assertSeeInOrder(['Luxury Cars', 'Sports Cars', 'Pickup Trucks'])
             ->assertSee('href="'.route('manufacturers.show', 'porsche').'"', false)
             ->assertSee('href="'.route('home').'#about"', false);
     }
@@ -57,12 +81,13 @@ class SiteLayoutTest extends TestCase
         $this->get(route('home'))->assertSee('class="nav-link active"', false);
     }
 
-    public function test_mobile_menu_has_the_six_numbered_entries(): void
+    public function test_mobile_menu_has_the_five_numbered_entries(): void
     {
         $this->get(route('home'))
             ->assertSee('id="mobile-menu"', false)
             ->assertSee('aria-label="Mobile primary"', false)
-            ->assertSeeInOrder(['<span>01</span>Home', '02', 'Categories', '<span>03</span>Manufacturers', '04', 'Vehicles', '<span>05</span>Compare', '<span>06</span>About Us'], false);
+            ->assertSeeInOrder(['<span>01</span>Home', '02', 'Categories', '<span>03</span>Manufacturers', '<span>04</span>Compare', '<span>05</span>About Us'], false)
+            ->assertDontSee('<span>06</span>', false);
     }
 
     public function test_footer_shows_concept_text_collection_size_and_all_image_credits(): void

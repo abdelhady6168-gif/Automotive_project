@@ -55,7 +55,11 @@ class AdminDashboardTest extends TestCase
         $this->assertSame((string) VehicleImage::where('type', 'interior')->count(), $this->statistic($html, 'Interior photographs'));
         $this->assertSame('1', $this->statistic($html, 'Manufacturer pages'));   // Porsche
         $this->assertSame('1', $this->statistic($html, '3D models available'));  // the Jesko
-        $this->assertStringContainsString('of 33 configured', $html);
+        $this->assertStringContainsString('of 33 vehicles', $html);
+        // Stage 7D: the model workflow, all zero before any model is added.
+        $this->assertSame('0', $this->statistic($html, 'Models awaiting approval'));
+        $this->assertSame('0', $this->statistic($html, 'Models to optimise'));
+        $this->assertSame('0', $this->statistic($html, 'Failed optimisations'));
     }
 
     public function test_the_statistics_follow_changes_in_the_database(): void
@@ -72,8 +76,13 @@ class AdminDashboardTest extends TestCase
 
     public function test_the_3d_count_uses_the_public_availability_rule(): void
     {
-        // Switched on, but the file does not exist: not counted, exactly as the public page would not load it.
-        Config::set('vehicle_3d.vehicles.bmw-m5.enabled', true);
+        // Published, but the file does not exist: not counted, exactly as the public page would not load it.
+        $vehicle = Vehicle::where('slug', 'bmw-m5')->firstOrFail();
+        $model = $vehicle->models()->create([
+            'kind' => 'original', 'source' => 'registered', 'path' => 'models/vehicles/missing.glb',
+            'original_filename' => 'missing.glb', 'size_bytes' => 1, 'sha256' => str_repeat('0', 64), 'status' => 'approved',
+        ]);
+        $vehicle->threeDSettings->forceFill(['published_model_id' => $model->id])->save();
         $this->assertSame('1', $this->statistic($this->dashboard()->getContent(), '3D models available'));
 
         // Switching the Jesko off removes it from the count.
@@ -129,8 +138,8 @@ class AdminDashboardTest extends TestCase
 
     public function test_signing_in_and_out_is_recorded(): void
     {
-        $this->post(route('admin.login.store'), ['email' => config('admin.email'), 'password' => 'test-password-for-phpunit']);
-        $this->post(route('admin.logout'));
+        $this->post(route('login.store'), ['email' => config('admin.email'), 'password' => 'test-password-for-phpunit']);
+        $this->post(route('logout'));
 
         $this->assertSame(['signed in', 'signed out'], AdminActivity::orderBy('id')->pluck('action')->all());
         $this->assertSame([$this->admin()->id], AdminActivity::distinct()->pluck('user_id')->all());
@@ -146,9 +155,10 @@ class AdminDashboardTest extends TestCase
         $this->assertStringContainsString('href="'.route('admin.categories.index').'"', $html);
         $this->assertStringContainsString('href="'.route('admin.manufacturers.index').'"', $html);
         $this->assertStringContainsString('href="'.route('admin.vehicles.index').'"', $html);
-        // …planned ones (3D models, homepage) are marked as upcoming, not linked.
-        $this->assertSame(2, substr_count($html, '>Upcoming</span>'));
-        $this->assertSame(2, substr_count($html, '>Soon</span>'));
+        // …and 3D models since Stage 7D. The planned one (homepage) is marked as upcoming, not linked.
+        $this->assertStringContainsString('href="'.route('admin.models.index').'"', $html);
+        $this->assertSame(1, substr_count($html, '>Upcoming</span>'));
+        $this->assertSame(1, substr_count($html, '>Soon</span>'));
 
         // Every link on the dashboard leads to a working page.
         preg_match_all('~href="('.preg_quote(url('/'), '~').'[^"#]*)"~', $html, $matches);
@@ -164,7 +174,7 @@ class AdminDashboardTest extends TestCase
             ->assertSee('Signed in as')
             ->assertSee('Test Administrator')
             ->assertSee(config('admin.email'))
-            ->assertSee('action="'.route('admin.logout').'"', false)
+            ->assertSee('action="'.route('logout').'"', false)
             ->assertSee('data-confirm="Sign out of the Admin Panel?"', false)
             ->assertSeeInOrder(['href="'.route('admin.dashboard').'"', 'aria-current="page"', 'Dashboard</a>'], false)
             ->assertDontSee('test-password-for-phpunit'); // the password never appears

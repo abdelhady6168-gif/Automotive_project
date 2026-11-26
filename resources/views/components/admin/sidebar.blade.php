@@ -12,7 +12,7 @@
         ['label' => 'Categories', 'route' => 'admin.categories.index', 'active' => 'admin.categories.*'],
         ['label' => 'Manufacturers', 'route' => 'admin.manufacturers.index', 'active' => 'admin.manufacturers.*'],
         ['label' => 'Vehicles', 'route' => 'admin.vehicles.index', 'active' => 'admin.vehicles.*'],
-        ['label' => '3D models'],
+        ['label' => '3D models', 'route' => 'admin.models.index', 'active' => 'admin.models.*'],
         ['label' => 'Homepage content'],
     ];
     $admin = auth()->user();
@@ -47,7 +47,7 @@
         <p class="mt-1 truncate text-xs text-muted">{{ $admin->email }}</p>
         <div class="mt-6 flex items-baseline justify-between gap-4">
             <a href="{{ route('home') }}" class="text-link">View website</a>
-            <form method="POST" action="{{ route('admin.logout') }}" data-confirm="Sign out of the Admin Panel?">
+            <form method="POST" action="{{ route('logout') }}" data-confirm="Sign out of the Admin Panel?">
                 @csrf
                 <button type="submit" class="text-link cursor-pointer">Sign out</button>
             </form>

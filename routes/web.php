@@ -6,7 +6,9 @@ use App\Http\Controllers\Admin\ManufacturerController as AdminManufacturerContro
 use App\Http\Controllers\Admin\ManufacturerMilestoneController;
 use App\Http\Controllers\Admin\VehicleController as AdminVehicleController;
 use App\Http\Controllers\Admin\VehicleImageController;
-use App\Http\Controllers\Auth\AdminLoginController;
+use App\Http\Controllers\Admin\VehicleModelController;
+use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\Auth\UserLoginController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ManufacturerController;
@@ -49,6 +51,18 @@ Route::get('/search', SearchController::class)
     ->middleware('throttle:60,1')
     ->name('search');
 
+// Accounts: sign up, sign in and sign out. /login is the ONLY sign-in, for
+// administrators and website users alike (UserLoginController sends each to
+// the right place). New accounts are always normal users (RegisterController),
+// and every /admin route still requires an administrator ("admin" middleware).
+Route::middleware('guest')->group(function () {
+    Route::get('/register', [RegisterController::class, 'create'])->name('register');
+    Route::post('/register', [RegisterController::class, 'store'])->middleware('throttle:10,1')->name('register.store');
+    Route::get('/login', [UserLoginController::class, 'create'])->name('login');
+    Route::post('/login', [UserLoginController::class, 'store'])->name('login.store');
+});
+Route::post('/logout', [UserLoginController::class, 'destroy'])->middleware('auth')->name('logout');
+
 /*
 |--------------------------------------------------------------------------
 | Admin Panel (/admin)
@@ -60,19 +74,16 @@ Route::get('/search', SearchController::class)
 |
 */
 
-Route::prefix('admin')->name('admin.')->group(function () {
-    // Only for visitors who are NOT signed in ("guest"); a signed-in
-    // administrator opening /admin/login is sent to the dashboard instead.
-    Route::middleware('guest')->group(function () {
-        Route::get('/login', [AdminLoginController::class, 'create'])->name('login');
-        Route::post('/login', [AdminLoginController::class, 'store'])->name('login.store');
-    });
+// The former admin sign-in address: old bookmarks are sent to /login, and it
+// no longer accepts sign-in attempts (an explicit 404, not "405 method not allowed").
+Route::get('/admin/login', fn () => redirect()->route('login'));
+Route::post('/admin/login', fn () => abort(404));
 
-    // Everything else: "auth" sends guests to the login page, then "admin"
-    // (EnsureUserIsAdmin) answers 403 to signed-in users who are not administrators.
+Route::prefix('admin')->name('admin.')->group(function () {
+    // "auth" sends guests to /login, then "admin" (EnsureUserIsAdmin)
+    // answers 403 to signed-in users who are not administrators.
     Route::middleware(['auth', 'admin'])->group(function () {
         Route::get('/', DashboardController::class)->name('dashboard');
-        Route::post('/logout', [AdminLoginController::class, 'destroy'])->name('logout');
 
         // Resource routes: one line creates the seven conventional CRUD routes
         // (index, create, store, show, edit, update, destroy), e.g.
@@ -107,5 +118,31 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::patch('/vehicles/{vehicle}/images/{image}/move', [VehicleImageController::class, 'move'])
             ->scopeBindings()
             ->name('vehicles.images.move');
+
+        // 3D models (Stage 7D): one page per vehicle. {model} is always looked
+        // up through the vehicle (scopeBindings), so a model of another
+        // vehicle can never be changed through a manipulated address.
+        Route::prefix('models')->name('models.')->controller(VehicleModelController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/{vehicle}', 'show')->name('show');
+            Route::get('/{vehicle}/status', 'status')->name('status');
+            Route::put('/{vehicle}/framing', 'updateFraming')->name('framing');
+            Route::put('/{vehicle}/lighting', 'updateLighting')->name('lighting');
+            Route::post('/{vehicle}/register', 'register')->name('register');
+            Route::post('/{vehicle}/upload', 'upload')->name('upload');
+            Route::post('/{vehicle}/rollback', 'rollBack')->name('rollback');
+            Route::post('/{vehicle}/unpublish', 'unpublish')->name('unpublish');
+            // Cancel an optimisation that is still waiting in the queue. The
+            // controller checks the run belongs to this vehicle.
+            Route::post('/{vehicle}/runs/{optimization}/cancel', 'cancel')->name('cancel');
+
+            Route::scopeBindings()->group(function () {
+                Route::post('/{vehicle}/files/{model}/optimize', 'optimize')->name('optimize');
+                Route::post('/{vehicle}/files/{model}/approve', 'approve')->name('approve');
+                Route::post('/{vehicle}/files/{model}/reject', 'reject')->name('reject');
+                Route::post('/{vehicle}/files/{model}/publish', 'publish')->name('publish');
+                Route::delete('/{vehicle}/files/{model}', 'destroy')->name('destroy');
+            });
+        });
     });
 });

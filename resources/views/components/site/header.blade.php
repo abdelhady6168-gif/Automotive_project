@@ -11,7 +11,6 @@
     $categoryLinks = $categories
         ->map(fn ($category) => ['label' => $category->name, 'url' => route('categories.show', $category)])
         ->all();
-    $vehicleLinks = [...$categoryLinks, ['label' => 'View All Vehicles', 'url' => route('vehicles.index')]];
 @endphp
 
 <header class="fixed inset-x-0 top-0 z-50 border-b border-white/10 bg-[#0c0c0c]/72 backdrop-blur-md">
@@ -23,7 +22,6 @@
             <a href="{{ route('home') }}" @class(['nav-link', 'active' => request()->routeIs('home')])>Home</a>
             <x-site.nav-dropdown label="Categories" :links="$categoryLinks" :active="request()->routeIs('categories.*')" />
             <a href="{{ route('manufacturers.show', 'porsche') }}" @class(['nav-link', 'active' => request()->routeIs('manufacturers.*')])>Manufacturers</a>
-            <x-site.nav-dropdown label="Vehicles" :links="$vehicleLinks" :active="request()->routeIs('vehicles.*')" :highlight-last="true" />
             <button type="button" class="nav-link" data-dialog-open="compare-dialog">Compare</button>
             <a class="nav-link" href="{{ route('home') }}#about">About Us</a>
         </nav>
@@ -32,6 +30,7 @@
             <button type="button" class="icon-button" data-dialog-open="search-dialog" aria-label="Search the collection">
                 <x-icon name="search" :size="18" :stroke-width="1.6" />
             </button>
+            <x-site.account-menu />{{-- the racing-helmet account icon --}}
             <button type="button" class="icon-button lg:hidden" data-dialog-open="mobile-menu" aria-label="Open menu">
                 <x-icon name="menu" :size="20" :stroke-width="1.6" />
             </button>
@@ -52,9 +51,8 @@
             <a href="{{ route('home') }}" class="mobile-nav-link"><span>01</span>Home</a>
             <x-site.mobile-nav-group index="02" label="Categories" :links="$categoryLinks" />
             <a href="{{ route('manufacturers.show', 'porsche') }}" class="mobile-nav-link"><span>03</span>Manufacturers</a>
-            <x-site.mobile-nav-group index="04" label="Vehicles" :links="$vehicleLinks" />
-            <button type="button" class="mobile-nav-link text-left" data-dialog-close data-dialog-open="compare-dialog"><span>05</span>Compare</button>
-            <a class="mobile-nav-link" href="{{ route('home') }}#about" data-dialog-close><span>06</span>About Us</a>
+            <button type="button" class="mobile-nav-link text-left" data-dialog-close data-dialog-open="compare-dialog"><span>04</span>Compare</button>
+            <a class="mobile-nav-link" href="{{ route('home') }}#about" data-dialog-close><span>05</span>About Us</a>
         </nav>
     </div>
 </dialog>

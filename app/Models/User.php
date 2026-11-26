@@ -51,4 +51,15 @@ class User extends Authenticatable
             'is_admin' => 'boolean',
         ];
     }
+
+    /**
+     * The read-only demonstration administrator (config/admin.php demo_email):
+     * may view the Admin Panel but not change anything (EnsureUserIsAdmin).
+     */
+    public function isDemo(): bool
+    {
+        $demoEmail = (string) config('admin.demo_email');
+
+        return $demoEmail !== '' && strcasecmp((string) $this->email, $demoEmail) === 0;
+    }
 }

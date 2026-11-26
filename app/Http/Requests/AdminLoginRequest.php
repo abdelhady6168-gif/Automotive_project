@@ -5,7 +5,8 @@ namespace App\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Validates the admin login form before AdminLoginController::store() runs.
+ * Validates the sign-in form (/login, for administrators and website users)
+ * before UserLoginController::store() runs.
  * If validation fails, Laravel sends the visitor back to the form with the
  * error messages and the email they typed (never the password).
  */

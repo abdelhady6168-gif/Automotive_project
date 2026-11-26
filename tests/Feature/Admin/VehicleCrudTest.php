@@ -62,8 +62,8 @@ class VehicleCrudTest extends TestCase
     {
         $db12 = Vehicle::where('slug', 'aston-martin-db12')->firstOrFail();
 
-        $this->get(route('admin.vehicles.create'))->assertRedirect(route('admin.login'));
-        $this->post(route('admin.vehicles.store'), $this->newVehicle())->assertRedirect(route('admin.login'));
+        $this->get(route('admin.vehicles.create'))->assertRedirect(route('login'));
+        $this->post(route('admin.vehicles.store'), $this->newVehicle())->assertRedirect(route('login'));
 
         $visitor = User::factory()->create();
         $this->actingAs($visitor)->post(route('admin.vehicles.store'), $this->newVehicle())->assertForbidden();

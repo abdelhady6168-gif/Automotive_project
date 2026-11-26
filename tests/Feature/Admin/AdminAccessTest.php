@@ -18,14 +18,26 @@ class AdminAccessTest extends TestCase
 
     protected bool $seed = true;
 
-    /** Every admin route except the two login routes. */
+    /** Every admin route: since sign-in moved to /login, none is excluded. */
     private function protectedAdminRoutes(): array
     {
         return collect(Route::getRoutes()->getRoutes())
             ->filter(fn (RouteDefinition $route) => str_starts_with((string) $route->getName(), 'admin.'))
-            ->reject(fn (RouteDefinition $route) => in_array($route->getName(), ['admin.login', 'admin.login.store'], true))
             ->values()
             ->all();
+    }
+
+    public function test_the_only_unprotected_admin_address_is_the_former_login(): void
+    {
+        // Every /admin URL is a protected "admin." route, except the former
+        // sign-in address (GET redirects to /login, POST answers 404).
+        $unprotected = collect(Route::getRoutes()->getRoutes())
+            ->filter(fn (RouteDefinition $route) => str_starts_with($route->uri(), 'admin'))
+            ->reject(fn (RouteDefinition $route) => str_starts_with((string) $route->getName(), 'admin.'))
+            ->map(fn (RouteDefinition $route) => $route->methods()[0].' '.$route->uri())
+            ->sort()->values()->all();
+
+        $this->assertSame(['GET admin/login', 'POST admin/login'], $unprotected);
     }
 
     public function test_every_admin_route_requires_authentication_and_the_admin_middleware(): void
@@ -41,11 +53,11 @@ class AdminAccessTest extends TestCase
         }
     }
 
-    public function test_guests_are_sent_to_the_admin_login_page(): void
+    public function test_guests_are_sent_to_the_login_page(): void
     {
         foreach ($this->protectedAdminRoutes() as $route) {
             $method = $route->methods()[0];
-            $this->call($method, '/'.$route->uri())->assertRedirect(route('admin.login'));
+            $this->call($method, '/'.$route->uri())->assertRedirect(route('login'));
         }
     }
 
@@ -88,7 +100,7 @@ class AdminAccessTest extends TestCase
             $this->get($url)
                 ->assertOk()
                 ->assertDontSee('admin.css')   // public pages never load the admin assets
-                ->assertDontSee('/admin');     // nor link to the Admin Panel
+                ->assertDontSee('/admin');     // nor link to the Admin Panel (the helmet links to the public /login)
         }
     }
 }

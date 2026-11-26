@@ -41,7 +41,7 @@ class MilestoneManagementTest extends TestCase
     {
         $milestone = $this->porsche()->milestones()->first();
 
-        $this->get(route('admin.manufacturers.milestones.create', 'porsche'))->assertRedirect(route('admin.login'));
+        $this->get(route('admin.manufacturers.milestones.create', 'porsche'))->assertRedirect(route('login'));
         $this->actingAs(User::factory()->create())
             ->delete(route('admin.manufacturers.milestones.destroy', ['porsche', $milestone]))
             ->assertForbidden();

@@ -27,13 +27,16 @@ return Application::configure(basePath: dirname(__DIR__))
             prepend: EnsureUserIsAdmin::class,
         );
 
-        // Where Laravel's "auth" middleware sends a visitor who is not signed in.
-        // Only the Admin Panel needs signing in so far (visitor accounts come later).
-        $middleware->redirectGuestsTo(fn () => route('admin.login'));
+        // Where Laravel's "auth" middleware sends a visitor who is not signed in:
+        // the one sign-in page, used by administrators and website users alike.
+        $middleware->redirectGuestsTo(fn () => route('login'));
 
         // Where Laravel's "guest" middleware sends someone who IS signed in and
-        // opens the login page again: straight to the dashboard.
-        $middleware->redirectUsersTo(fn () => route('admin.dashboard'));
+        // opens a sign-in or sign-up page again: an administrator to the
+        // dashboard (as before), a website user to the homepage.
+        $middleware->redirectUsersTo(fn (Illuminate\Http\Request $request) => $request->user()?->is_admin
+            ? route('admin.dashboard')
+            : route('home'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
