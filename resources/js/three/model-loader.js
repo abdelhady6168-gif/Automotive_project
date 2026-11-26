@@ -1,8 +1,37 @@
 /**
  * Loading vehicle models (.glb / .gltf files) with Three.js' GLTFLoader.
+ *
+ * Compressed models are supported (Stage 7D), with decoders that come with
+ * the installed three package, never from an external CDN:
+ *   EXT_meshopt_compression     MeshoptDecoder (bundled by Vite)
+ *   KHR_draco_mesh_compression  DRACOLoader, which loads its WebAssembly
+ *                               decoder from /vendor/draco/ (copied from three)
+ * Uncompressed models (like the current Jesko file) load exactly as before:
+ * the decoders are only used when a file needs them.
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+let dracoLoader = null;
+
+/**
+ * One shared Draco loader (it keeps its decoder worker alive between models).
+ * It uses the WebAssembly decoder (draco_wasm_wrapper.js + draco_decoder.wasm)
+ * by default; the decoder files are only downloaded when a Draco model loads.
+ */
+function sharedDracoLoader() {
+    if (!dracoLoader) {
+        dracoLoader = new DRACOLoader().setDecoderPath('/vendor/draco/');
+    }
+    return dracoLoader;
+}
+
+/** A GLTFLoader that can also read Meshopt- and Draco-compressed files. */
+export function createGLTFLoader() {
+    return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setDRACOLoader(sharedDracoLoader());
+}
 
 /**
  * Downloads and parses a model.
@@ -12,7 +41,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
  */
 export function loadModel(url, onProgress = () => {}) {
     return new Promise((resolve, reject) => {
-        new GLTFLoader().load(
+        createGLTFLoader().load(
             url,
             (gltf) => resolve(gltf.scene),
             (event) => {

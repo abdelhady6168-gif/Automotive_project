@@ -2,51 +2,38 @@
 
 /*
 |--------------------------------------------------------------------------
-| Vehicle 3D studio
+| Vehicle 3D studio and model management
 |--------------------------------------------------------------------------
 |
-| Settings for the eight-scene 3D studio on each vehicle page (concept:
-| src/data/vehicle3D.ts). Read only by App\Services\Vehicle3DService, so
-| these settings can later move to the database (Admin Panel stage) by
-| changing that one class.
+| Since Stage 7D the per-vehicle settings live in the database and are
+| edited in the Admin Panel (3D models):
+|   vehicle_3d_settings   framing (preset + overrides) and the published model
+|   vehicle_models        every registered, uploaded or optimised GLB file
+|   model_optimizations   the optimisation history
+| App\Services\Vehicle3DService is still the only code the public pages use
+| to read 3D settings.
 |
-| presets   Camera framing per body type, copied from the concept.
-|           scale            uniform model scale
-|           position         [x, y, z] in metres; y = 0.2 stands the car on the plinth
-|           rotation         [x, y, z] in degrees (the concept uses radians;
-|                            degrees are easier to edit)
-|           camera_distance  how far the camera orbits from the centre
-|           camera_height    camera height at the first scene
-|           target_height    height of the point the camera looks at
-|           field_of_view    vertical field of view in degrees
+| This file keeps what is not per-vehicle data:
 |
-| vehicles  One entry per vehicle slug (every vehicle except the Jesko, whose
-|           dedicated experience is configured separately).
-|           preset   one of the presets above
-|           model    the GLB/GLTF file, relative to /public
-|           enabled  load the model? Keep false until the real, verified
-|                    model file is in place. Never point an entry at a
-|                    different car as a substitute.
-|           Any preset value can be overridden per vehicle, e.g.
-|           'scale' => 1.02, 'rotation' => [0, 180, 0], 'camera_distance' => 9.
+| presets      Camera framing per body type, copied from the concept
+|              (src/data/vehicle3D.ts). A vehicle uses one preset; any value
+|              can be overridden per vehicle in the Admin Panel.
+|              scale            uniform model scale
+|              position         [x, y, z] in metres; y = 0.2 stands the car on the plinth
+|              rotation         [x, y, z] in degrees
+|              camera_distance  how far the camera orbits from the centre
+|              camera_height    camera height at the first scene
+|              target_height    height of the point the camera looks at
+|              field_of_view    vertical field of view in degrees
 |
-| To activate a model: copy it to public/models/vehicles/{slug}.glb, set
-| 'enabled' => true and adjust scale, rotation and camera values if needed.
-| A model is only loaded when it is enabled AND its file exists.
+| experiences  FALLBACK model of a dedicated experience (the Jesko), used only
+|              until a model for that vehicle is published in the Admin Panel.
+|              Its camera path, lighting and material settings are authored in
+|              resources/js/three/jesko-experience.js.
 |
-| experiences  Dedicated 3D experiences (the Jesko). Their camera path,
-|              lighting and material settings are authored in their own
-|              script (resources/js/three/jesko-experience.js); only the
-|              model file is configured here. The page's texts are in the
-|              vehicle_experiences table.
+| models       Model management settings (see below).
 |
 */
-
-$vehicle = fn (string $slug, string $preset): array => [
-    'preset' => $preset,
-    'model' => "models/vehicles/{$slug}.glb",
-    'enabled' => false,
-];
 
 $coupe = [
     'scale' => 1,
@@ -67,46 +54,67 @@ return [
         'pickup' => [...$coupe, 'camera_distance' => 11.5, 'camera_height' => 2.8, 'target_height' => 1, 'field_of_view' => 45],
     ],
 
-    'vehicles' => [
-        'aston-martin-db12' => $vehicle('aston-martin-db12', 'coupe'),
-        'aston-martin-vantage' => $vehicle('aston-martin-vantage', 'low_car'),
-        'aston-martin-dbs-superleggera' => $vehicle('aston-martin-dbs-superleggera', 'coupe'),
-        'porsche-911-carrera' => $vehicle('porsche-911-carrera', 'low_car'),
-        'porsche-911-gt3-rs' => $vehicle('porsche-911-gt3-rs', 'low_car'),
-        'porsche-taycan-turbo-gt' => $vehicle('porsche-taycan-turbo-gt', 'sedan'),
-        'bentley-continental-gt' => $vehicle('bentley-continental-gt', 'coupe'),
-        'bentley-flying-spur' => $vehicle('bentley-flying-spur', 'sedan'),
-        'bentley-bentayga' => $vehicle('bentley-bentayga', 'suv'),
-        'range-rover' => $vehicle('range-rover', 'suv'),
-        'range-rover-sport' => $vehicle('range-rover-sport', 'suv'),
-        'range-rover-velar' => $vehicle('range-rover-velar', 'suv'),
-        'koenigsegg-regera' => $vehicle('koenigsegg-regera', 'low_car'),
-        'koenigsegg-gemera' => $vehicle('koenigsegg-gemera', 'low_car'),
-        'dodge-challenger-srt-hellcat' => $vehicle('dodge-challenger-srt-hellcat', 'coupe'),
-        'dodge-charger-daytona' => $vehicle('dodge-charger-daytona', 'sedan'),
-        'dodge-viper-acr' => $vehicle('dodge-viper-acr', 'low_car'),
-        'bmw-m3-competition' => $vehicle('bmw-m3-competition', 'sedan'),
-        'bmw-m4-csl' => $vehicle('bmw-m4-csl', 'coupe'),
-        'bmw-m5' => $vehicle('bmw-m5', 'sedan'),
-        'chevrolet-corvette-z06' => $vehicle('chevrolet-corvette-z06', 'low_car'),
-        'chevrolet-corvette-zr1' => $vehicle('chevrolet-corvette-zr1', 'low_car'),
-        'chevrolet-camaro-zl1' => $vehicle('chevrolet-camaro-zl1', 'coupe'),
-        'ford-mustang-gt' => $vehicle('ford-mustang-gt', 'coupe'),
-        'ford-mustang-dark-horse' => $vehicle('ford-mustang-dark-horse', 'coupe'),
-        'ford-mustang-shelby-gt500' => $vehicle('ford-mustang-shelby-gt500', 'coupe'),
-        'ford-f150-raptor' => $vehicle('ford-f150-raptor', 'pickup'),
-        'ford-f150-raptor-r' => $vehicle('ford-f150-raptor-r', 'pickup'),
-        'ford-ranger-raptor' => $vehicle('ford-ranger-raptor', 'pickup'),
-        'toyota-tundra-trd-pro' => $vehicle('toyota-tundra-trd-pro', 'pickup'),
-        'toyota-tacoma-trd-pro' => $vehicle('toyota-tacoma-trd-pro', 'pickup'),
-        'toyota-hilux-gr-sport' => $vehicle('toyota-hilux-gr-sport', 'pickup'),
-    ],
+    // Used for a vehicle that has no framing row yet (e.g. a new vehicle).
+    'default_preset' => 'coupe',
 
     'experiences' => [
         // The optimised Jesko Attack model (never modified by the application).
+        // Fallback until a Jesko model is published through the Admin Panel.
         'koenigsegg-jesko' => [
             'model' => 'models/jesko/koenigsegg-jesko-attack.glb',
             'enabled' => true,
         ],
+    ],
+
+    'models' => [
+        // "Register existing model" offers the .glb files inside this folder
+        // (and its subfolders). Registered files are used where they are and
+        // are never copied, moved, changed or deleted by the application.
+        'registered_root' => env('MODEL_REGISTERED_ROOT', public_path('models')),
+
+        // Uploaded originals and optimised copies (public/uploads/models/…,
+        // excluded from Git) are stored on the "uploads" disk.
+        'upload_folder' => 'models',
+
+        // Upload limit in MB. The form uses the smaller of this value and
+        // PHP's own limits (upload_max_filesize, post_max_size). Larger files
+        // are copied into public/models and registered instead.
+        'upload_max_mb' => (int) env('MODEL_UPLOAD_MAX_MB', 40),
+
+        // Automatic optimisation: an original LARGER than this is optimised
+        // automatically with the default profile after validation (vehicles
+        // with a dedicated experience excepted). Compared in bytes;
+        // 1 MB = 1,048,576 bytes. Change it in .env without editing code.
+        'optimization_threshold_mb' => (float) env('MODEL_OPTIMIZATION_THRESHOLD_MB', 60),
+        'default_profile' => env('MODEL_DEFAULT_PROFILE', 'balanced'),
+
+        // How Laravel runs the glTF scripts in scripts/gltf (Node.js).
+        'node_binary' => env('NODE_BINARY', 'node'),
+        'validation_timeout' => 300,   // seconds
+        'optimization_timeout' => 1800, // seconds (the queue worker's --timeout should match)
+
+        // Extensions the public Three.js loader can display. A model that
+        // REQUIRES anything else is rejected (e.g. KHR_texture_basisu needs a
+        // KTX2 decoder the site does not include).
+        'supported_extensions' => [
+            'KHR_materials_clearcoat', 'KHR_materials_ior', 'KHR_materials_specular', 'KHR_materials_transmission',
+            'KHR_materials_volume', 'KHR_materials_sheen', 'KHR_materials_iridescence', 'KHR_materials_anisotropy',
+            'KHR_materials_emissive_strength', 'KHR_materials_dispersion', 'KHR_materials_unlit', 'EXT_materials_bump',
+            'KHR_texture_transform', 'KHR_mesh_quantization', 'KHR_lights_punctual',
+            'EXT_texture_webp', 'EXT_texture_avif', 'EXT_mesh_gpu_instancing',
+            'EXT_meshopt_compression',    // decoded by meshoptimizer's MeshoptDecoder (bundled by Vite)
+            'KHR_draco_mesh_compression', // decoded by public/vendor/draco (from the three package)
+        ],
+    ],
+
+    // Optimisation profiles. The Admin Panel form starts from a profile and
+    // every value can then be changed.
+    //   texture      largest texture side in pixels (only larger textures are downscaled)
+    //   geometry     percentage of triangles kept (100 = no simplification)
+    //   compression  none | meshopt | draco
+    'profiles' => [
+        'performance' => ['label' => 'Performance', 'texture' => 1024, 'geometry' => 50, 'compression' => 'meshopt'],
+        'balanced' => ['label' => 'Balanced', 'texture' => 2048, 'geometry' => 75, 'compression' => 'meshopt'],
+        'high_quality' => ['label' => 'High Quality', 'texture' => 4096, 'geometry' => 100, 'compression' => 'meshopt'],
     ],
 ];

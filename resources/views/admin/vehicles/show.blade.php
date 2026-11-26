@@ -1,7 +1,8 @@
 {{--
     One vehicle (Admin\VehicleController::show): every field, grouped as on
     the edit form, the photographs in display order with their
-    credits, and the read-only 3D state ($status3D, Vehicle3DService::statusFor).
+    credits, and the 3D state ($status3D, Vehicle3DService::statusFor) with a link to
+    the vehicle's 3D model page.
 --}}
 @php
     // What each photograph position is used for on the public vehicle page
@@ -63,7 +64,7 @@
         </div>
         <div class="sm:col-span-2">
             <dt>3D</dt>
-            <dd>{{ $status3D['label'] }} <span class="text-white/40">· managed in a later stage</span></dd>
+            <dd>{{ $status3D['label'] }} · <a href="{{ route('admin.models.show', $vehicle) }}" class="underline decoration-red underline-offset-4">Manage 3D models</a></dd>
         </div>
     </dl>
 

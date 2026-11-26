@@ -10,7 +10,7 @@
         ['label' => 'Manage vehicles', 'text' => 'Create, edit and remove vehicles, their specifications and photographs.', 'route' => 'admin.vehicles.index'],
         ['label' => 'Manage manufacturers', 'text' => 'Manufacturer details, timelines and manufacturer pages.', 'route' => 'admin.manufacturers.index'],
         ['label' => 'Manage categories', 'text' => 'The collections, their texts and header photographs.', 'route' => 'admin.categories.index'],
-        ['label' => 'Manage 3D models', 'text' => 'Upload, enable and frame each vehicle’s 3D model.'],
+        ['label' => 'Manage 3D models', 'text' => 'Register, upload, optimise, preview, approve and publish each vehicle’s 3D model.', 'route' => 'admin.models.index'],
         ['label' => 'Edit homepage content', 'text' => 'Homepage texts, photographs and the featured experience.'],
     ];
 @endphp
@@ -31,7 +31,7 @@
         </h2>
         <dl class="mt-6 grid gap-px border border-border bg-border sm:grid-cols-2 xl:grid-cols-4">
             @foreach ($statistics as $statistic)
-                {{-- With 7 figures in 4 columns, the last one fills the rest of its row. --}}
+                {{-- With 7 or 11 figures in 4 columns, the last one fills the rest of its row. --}}
                 <div @class([
                     'flex min-h-40 flex-col justify-between bg-[#101010] p-6',
                     'xl:col-span-2' => $loop->last && $loop->count % 4 === 3,

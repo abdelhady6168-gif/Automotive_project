@@ -8,6 +8,8 @@
  */
 import { initConfirmations } from './admin/confirm';
 import { initImagePreviews } from './admin/image-preview';
+import { initModelPage } from './admin/model-page';
 
 initConfirmations(); // forms with data-confirm="…" ask before submitting
 initImagePreviews(); // file inputs with data-image-preview show the chosen photograph
+initModelPage(); // 3D model page: preview, approve gating, refresh while optimising (Three.js loads on demand)

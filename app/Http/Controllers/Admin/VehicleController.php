@@ -10,6 +10,7 @@ use App\Models\Category;
 use App\Models\Manufacturer;
 use App\Models\Vehicle;
 use App\Services\ActivityLog;
+use App\Services\Models\ModelFiles;
 use App\Services\Vehicle3DService;
 use App\Services\VehicleImageStorage;
 use App\Services\VehicleService;
@@ -43,7 +44,7 @@ class VehicleController extends Controller
         $filters = $request->filters();
 
         $vehicles = $vehicleService->filteredQuery($filters)
-            ->with('category')
+            ->with(['category', 'threeDSettings.publishedModel']) // for the 3D column, without one query per row
             ->withCount(['exteriorImages', 'interiorImages'])
             ->paginate(self::PER_PAGE)
             ->withQueryString(); // keep ?q=…&category=… in the page links
@@ -87,7 +88,7 @@ class VehicleController extends Controller
     public function show(Vehicle $vehicle, Vehicle3DService $vehicle3D, VehicleImageStorage $imageStorage): View
     {
         // The photographs come back in display order (VehicleImage sort_order).
-        $vehicle->load(['manufacturer', 'category', 'exteriorImages', 'interiorImages']);
+        $vehicle->load(['manufacturer', 'category', 'exteriorImages', 'interiorImages', 'threeDSettings.publishedModel']);
 
         return view('admin.vehicles.show', [
             'vehicle' => $vehicle,
@@ -122,9 +123,12 @@ class VehicleController extends Controller
      * if any) together with it (cascadeOnDelete). Afterwards, the files of
      * photographs UPLOADED in the Admin Panel are deleted too; committed
      * files in public/images belong to the project and are never touched
-     * (VehicleImageStorage::delete() ignores them).
+     * (VehicleImageStorage::delete() ignores them). The same applies to 3D
+     * models (Stage 7D): their rows go by cascade, then the uploaded and
+     * optimised model files are deleted; registered files in public/models
+     * are never touched (ModelFiles::delete() ignores them).
      */
-    public function destroy(Vehicle $vehicle, ActivityLog $activityLog, VehicleImageStorage $storage): RedirectResponse
+    public function destroy(Vehicle $vehicle, ActivityLog $activityLog, VehicleImageStorage $storage, ModelFiles $modelFiles): RedirectResponse
     {
         // The Jesko's dedicated 3D experience depends on this exact vehicle.
         if ($vehicle->has_3d_experience) {
@@ -133,6 +137,7 @@ class VehicleController extends Controller
 
         $name = $vehicle->fullName();
         $paths = $vehicle->images()->pluck('path'); // remembered before the rows disappear
+        $modelPaths = $vehicle->models()->pluck('path');
 
         // A transaction: the deletion and its activity entry are saved
         // together. If either fails, neither happens.
@@ -143,6 +148,7 @@ class VehicleController extends Controller
 
         // Only after the database change succeeded: remove uploaded files.
         $paths->each(fn (string $path) => $storage->delete($path));
+        $modelPaths->each(fn (string $path) => $modelFiles->delete($path));
 
         return redirect()
             ->route('admin.vehicles.index')

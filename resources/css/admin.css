@@ -164,3 +164,133 @@ textarea.admin-field {
 a.admin-page:hover {
     @apply bg-white/[.06] text-white;
 }
+
+/* ---------- 3D models (resources/views/admin/models) ---------- */
+
+/* A small state label: Published, Awaiting approval, Failed… The tone comes
+   from data-tone (the label as a slug), so the colour follows the state. */
+.admin-badge {
+    @apply inline-block border border-border px-2.5 py-1 text-[.58rem] tracking-[.18em] whitespace-nowrap text-muted uppercase;
+}
+
+.admin-badge[data-tone='published'],
+.admin-badge[data-tone='approved'] {
+    @apply border-white/40 text-white;
+}
+
+.admin-badge[data-tone='awaiting-approval'],
+.admin-badge[data-tone='needs-review'],
+.admin-badge[data-tone='processing'] {
+    @apply border-red text-white;
+}
+
+.admin-badge[data-tone='failed'],
+.admin-badge[data-tone='failed-validation'],
+.admin-badge[data-tone='invalid'],
+.admin-badge[data-tone='optimisation-failed'] {
+    @apply border-[#e0605e] bg-red/15 text-white;
+}
+
+.admin-badge[data-tone='processing'] {
+    animation: admin-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes admin-pulse {
+    50% { opacity: .55; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-badge[data-tone='processing'] { animation: none; }
+}
+
+/* Compact figures of a model (triangles, textures…). */
+.admin-stats {
+    @apply grid gap-px border border-border bg-border sm:grid-cols-2 xl:grid-cols-4;
+}
+
+.admin-stats > div {
+    @apply bg-[#101010] px-4 py-3;
+}
+
+.admin-stats dt {
+    @apply text-[.56rem] tracking-[.2em] text-muted uppercase;
+}
+
+.admin-stats dd {
+    @apply mt-1 text-sm text-white;
+}
+
+/* The 3D preview (resources/js/admin/model-viewer.js draws into it). */
+.admin-viewer {
+    @apply relative aspect-[16/9] max-h-[70vh] w-full overflow-hidden bg-[radial-gradient(ellipse_at_center,#202020_0%,#0b0b0b_75%)];
+}
+
+.admin-viewer canvas {
+    @apply block h-full w-full cursor-grab touch-none active:cursor-grabbing;
+}
+
+.admin-viewer-message {
+    @apply pointer-events-none absolute inset-0 flex items-center justify-center px-6 text-center text-xs tracking-[.16em] text-white/40 uppercase;
+}
+
+/* An Approve button waiting for a successful preview. */
+.admin-action[data-approve-for]:disabled {
+    @apply cursor-not-allowed text-white/25 hover:text-white/25;
+}
+
+/* Not added yet / cancelled: deliberately quiet. */
+.admin-badge[data-tone='not-added'] {
+    @apply border-border text-white/45;
+}
+
+/* A section that folds open (Add a model, Advanced settings). The summary
+   line works as the heading; a small + / − shows the state. */
+.admin-advanced > summary {
+    @apply relative cursor-pointer list-none border border-border bg-[#101010] px-6 py-5 pr-14 transition-colors hover:border-white/40;
+}
+
+.admin-advanced > summary::-webkit-details-marker {
+    display: none;
+}
+
+.admin-advanced > summary::after {
+    content: '+';
+    @apply absolute top-5 right-6 font-display text-2xl leading-none text-red;
+}
+
+.admin-advanced[open] > summary::after {
+    content: '\2212'; /* minus sign */
+}
+
+/* A heading inside Advanced settings. */
+.admin-subheading {
+    @apply mb-4 font-display text-2xl uppercase;
+}
+
+/* The four workflow steps under the status banner. */
+.admin-steps {
+    @apply grid sm:grid-cols-2 xl:grid-cols-4;
+}
+
+.admin-steps > li {
+    @apply border-t-2 border-transparent px-6 py-4 text-white/35;
+}
+
+.admin-steps > li[data-state='done'] {
+    @apply text-white/60;
+}
+
+.admin-steps > li[data-state='current'] {
+    @apply border-red bg-white/[.03] text-white;
+}
+
+/* A button whose form is being sent (double-submit protection). */
+.admin-button[aria-busy='true'],
+.admin-button-secondary[aria-busy='true'] {
+    @apply cursor-wait opacity-60;
+}
+
+/* A slider in the Admin Panel's colours (the 3D preview's lighting control). */
+.admin-range {
+    @apply h-1 cursor-pointer accent-red;
+}

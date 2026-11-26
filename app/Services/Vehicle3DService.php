@@ -3,6 +3,9 @@
 namespace App\Services;
 
 use App\Models\Vehicle;
+use App\Models\Vehicle3DSetting;
+use App\Models\VehicleModel;
+use App\Services\Models\ModelFiles;
 use InvalidArgumentException;
 
 /**
@@ -10,61 +13,71 @@ use InvalidArgumentException;
  * src/components/three/Vehicle3DExperience.tsx and src/data/vehicle3D.ts)
  * and the Jesko's dedicated 3D experience (JeskoExperience.tsx).
  *
- * The settings come from config/vehicle_3d.php. This class is the only code
- * that reads that file, so moving the settings into the database later
- * (Admin Panel stage) only changes this class.
+ * This is the ONLY class the public pages use for 3D settings. Since
+ * Stage 7D it reads them from the database (Admin Panel, 3D models):
+ *   vehicle_3d_settings  framing preset + overrides, published model
+ *   vehicle_models       the published model's file
+ * plus config/vehicle_3d.php for the presets and the Jesko fallback file.
  */
 class Vehicle3DService
 {
-    /** Framing values a vehicle entry may override. */
-    private const FRAMING_KEYS = [
-        'scale', 'position', 'rotation',
-        'camera_distance', 'camera_height', 'target_height', 'field_of_view',
-    ];
+    public function __construct(private ModelFiles $files) {}
 
     /**
      * Everything the studio section needs, or null for a vehicle with a
      * dedicated experience (the Jesko), which has its own page instead.
-     * A vehicle without an entry in config/vehicle_3d.php gets the default
-     * entry (defaultEntry()): the studio with "3D model reserved".
+     * A vehicle without a settings row uses the default preset; without a
+     * published model the studio shows "3D model reserved".
      *
      * @return array{
      *     modelPath: string, modelUrl: ?string, modelAvailable: bool,
      *     framing: array{scale: float, position: float[], rotation: float[],
      *         cameraDistance: float, cameraHeight: float, targetHeight: float, fieldOfView: float},
+     *     reflectionBrightness: float,
      *     scenes: list<array{title: string, copy: string, stat: string}>
      * }|null
      */
     public function studioFor(Vehicle $vehicle): ?array
     {
-        // The Jesko has its own dedicated experience instead of the shared studio.
         if ($vehicle->has_3d_experience) {
             return null;
         }
 
-        $entry = config('vehicle_3d.vehicles')[$vehicle->slug] ?? $this->defaultEntry($vehicle);
-
-        $preset = config('vehicle_3d.presets')[$entry['preset']]
-            ?? throw new InvalidArgumentException("Unknown 3D framing preset [{$entry['preset']}] for [{$vehicle->slug}].");
-
-        // Preset values first, then any per-vehicle overrides.
-        $framing = array_merge($preset, array_intersect_key($entry, array_flip(self::FRAMING_KEYS)));
-        $available = $this->modelIsAvailable($entry);
+        $settings = $vehicle->threeDSettings;
+        $model = $this->publishedModel($settings);
 
         return [
-            'modelPath' => '/'.ltrim($entry['model'], '/'),   // shown in the "3D model reserved" notice
-            'modelUrl' => $available ? asset($entry['model']) : null,
-            'modelAvailable' => $available,
-            'framing' => [
-                'scale' => (float) $framing['scale'],
-                'position' => array_map('floatval', $framing['position']),
-                'rotation' => array_map('floatval', $framing['rotation']),   // degrees
-                'cameraDistance' => (float) $framing['camera_distance'],
-                'cameraHeight' => (float) $framing['camera_height'],
-                'targetHeight' => (float) $framing['target_height'],
-                'fieldOfView' => (float) $framing['field_of_view'],
-            ],
+            // Shown in the "3D model reserved" notice: where the model belongs.
+            'modelPath' => $model ? '/'.$model->path : "/models/vehicles/{$vehicle->slug}.glb",
+            'modelUrl' => $model?->url(),
+            'modelAvailable' => $model !== null,
+            'framing' => $this->framing($settings),
+            // Multiplies the vehicle's reflection strength (Admin Panel: Public
+            // studio lighting). Not set = 1.0, the default lighting.
+            'reflectionBrightness' => $settings?->reflection_brightness ?? Vehicle3DSetting::REFLECTION_BRIGHTNESS_DEFAULT,
             'scenes' => $this->scenesFor($vehicle),
+        ];
+    }
+
+    /**
+     * The studio framing: the preset's values, then every override that is
+     * set (an empty override means "use the preset").
+     */
+    public function framing(?Vehicle3DSetting $settings): array
+    {
+        $presetName = $settings?->preset ?? config('vehicle_3d.default_preset');
+        $preset = config('vehicle_3d.presets')[$presetName]
+            ?? throw new InvalidArgumentException("Unknown 3D framing preset [{$presetName}].");
+        $pick = fn (string $field, float $default) => (float) ($settings?->{$field} ?? $default);
+
+        return [
+            'scale' => $pick('scale', $preset['scale']),
+            'position' => [$pick('position_x', $preset['position'][0]), $pick('position_y', $preset['position'][1]), $pick('position_z', $preset['position'][2])],
+            'rotation' => [$pick('rotation_x', $preset['rotation'][0]), $pick('rotation_y', $preset['rotation'][1]), $pick('rotation_z', $preset['rotation'][2])], // degrees
+            'cameraDistance' => $pick('camera_distance', $preset['camera_distance']),
+            'cameraHeight' => $pick('camera_height', $preset['camera_height']),
+            'targetHeight' => $pick('target_height', $preset['target_height']),
+            'fieldOfView' => $pick('field_of_view', $preset['field_of_view']),
         ];
     }
 
@@ -90,96 +103,86 @@ class Vehicle3DService
 
     /**
      * What the dedicated 3D experience (the Jesko) needs: its model and the
-     * eight captions from the vehicle_experiences table. Null when the
-     * vehicle has no experience entry in config/vehicle_3d.php.
+     * eight captions from the vehicle_experiences table. The model is the one
+     * published in the Admin Panel or, until then, the configured fallback
+     * file. Null when the vehicle has no experience entry in the config.
      *
      * @return array{modelUrl: ?string, modelAvailable: bool,
      *     scenes: list<array{title: string, copy: string, stat: string}>}|null
      */
     public function experienceFor(Vehicle $vehicle): ?array
     {
-        $entry = config('vehicle_3d.experiences')[$vehicle->slug] ?? null;
+        $fallback = config('vehicle_3d.experiences')[$vehicle->slug] ?? null;
 
-        if ($entry === null || $vehicle->experience === null) {
+        if ($fallback === null || $vehicle->experience === null) {
             return null;
         }
 
-        $available = $this->modelIsAvailable($entry);
+        $url = $this->publishedModel($vehicle->threeDSettings)?->url() ?? $this->fallbackUrl($fallback);
 
         return [
-            'modelUrl' => $available ? asset($entry['model']) : null,
-            'modelAvailable' => $available,
+            'modelUrl' => $url,
+            'modelAvailable' => $url !== null,
             'scenes' => $vehicle->experience->scenes,
         ];
     }
 
     /**
-     * A short description of a vehicle's 3D state for the Admin Panel (read
-     * only; 3D management arrives in Stage 7D). Uses the same rules as the
-     * public pages:
-     *   'Dedicated experience'  the Jesko: its own 3D page, model available
-     *   'Model available'       shared studio with an enabled, existing model
-     *   'Model reserved'        shared studio, no model yet ("3D model reserved"),
-     *                           including vehicles not in config/vehicle_3d.php
+     * A short description of a vehicle's 3D state for the Admin Panel, using
+     * the same rules as the public pages.
      *
      * @return array{label: string, available: bool}
      */
     public function statusFor(Vehicle $vehicle): array
     {
-        $experience = config('vehicle_3d.experiences')[$vehicle->slug] ?? null;
-        if ($vehicle->has_3d_experience && $experience !== null) {
-            $available = $this->modelIsAvailable($experience);
+        $published = $this->publishedModel($vehicle->threeDSettings);
 
-            return ['label' => $available ? 'Dedicated experience' : 'Dedicated experience, model missing', 'available' => $available];
+        if ($vehicle->has_3d_experience) {
+            if ($published) {
+                return ['label' => 'Dedicated experience', 'available' => true];
+            }
+            $fallback = config('vehicle_3d.experiences')[$vehicle->slug] ?? null;
+
+            return $fallback && $this->fallbackUrl($fallback)
+                ? ['label' => 'Dedicated experience (fallback file)', 'available' => true]
+                : ['label' => 'Dedicated experience, model missing', 'available' => false];
         }
 
-        $entry = config('vehicle_3d.vehicles')[$vehicle->slug] ?? $this->defaultEntry($vehicle);
-
-        return $this->modelIsAvailable($entry)
-            ? ['label' => 'Model available', 'available' => true]
+        return $published
+            ? ['label' => 'Model published', 'available' => true]
             : ['label' => 'Model reserved', 'available' => false];
     }
 
     /**
-     * How many configured 3D models are actually available (switched on and
-     * file present), using the same rule as the public pages, and how many
-     * are configured in total. Shown on the admin dashboard.
+     * How many vehicles show a real 3D model on the website right now (a
+     * published model whose file exists, or the Jesko's fallback file), out
+     * of all vehicles. Shown on the admin dashboard.
      *
      * @return array{available: int, total: int}
      */
     public function modelCounts(): array
     {
-        $entries = [...config('vehicle_3d.vehicles'), ...config('vehicle_3d.experiences')];
+        $vehicles = Vehicle::with(['threeDSettings.publishedModel', 'experience'])->get();
 
         return [
-            'available' => count(array_filter($entries, fn (array $entry) => $this->modelIsAvailable($entry))),
-            'total' => count($entries),
+            'available' => $vehicles->filter(fn (Vehicle $vehicle) => $this->statusFor($vehicle)['available'])->count(),
+            'total' => $vehicles->count(),
         ];
     }
 
-    /**
-     * The settings for a vehicle that has no entry in config/vehicle_3d.php
-     * yet (e.g. one created in the Admin Panel): the standard coupe framing,
-     * the path where its model would go, and loading switched OFF. Its page
-     * then shows the studio with "3D model reserved", like every other
-     * vehicle without a model. Stage 7D makes these settings editable.
-     */
-    private function defaultEntry(Vehicle $vehicle): array
+    /** The published model, if its file really exists (otherwise none). */
+    private function publishedModel(?Vehicle3DSetting $settings): ?VehicleModel
     {
-        return [
-            'preset' => 'coupe',
-            'model' => "models/vehicles/{$vehicle->slug}.glb",
-            'enabled' => false,
-        ];
+        $model = $settings?->publishedModel;
+
+        return $model !== null && $this->files->exists($model->path) ? $model : null;
     }
 
-    /**
-     * A model is only loaded when it is switched on AND its file exists, so a
-     * missing file never causes a failed request on the page.
-     */
-    private function modelIsAvailable(array $entry): bool
+    /** The configured fallback file's URL, only if it is switched on and exists. */
+    private function fallbackUrl(array $entry): ?string
     {
-        return ($entry['enabled'] ?? false) === true
-            && is_file(public_path($entry['model']));
+        return ($entry['enabled'] ?? false) === true && is_file(public_path($entry['model']))
+            ? asset($entry['model'])
+            : null;
     }
 }

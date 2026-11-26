@@ -77,6 +77,18 @@ class Vehicle extends Model
         return $this->hasOne(VehicleExperience::class);
     }
 
+    /** 3D settings: studio framing and the published model (Stage 7D). */
+    public function threeDSettings(): HasOne
+    {
+        return $this->hasOne(Vehicle3DSetting::class);
+    }
+
+    /** Every 3D model file of this vehicle (originals and optimised copies), newest first. */
+    public function models(): HasMany
+    {
+        return $this->hasMany(VehicleModel::class)->latest('id');
+    }
+
     /** "Aston Martin DB12" — the name the search matches against. */
     public function fullName(): string
     {

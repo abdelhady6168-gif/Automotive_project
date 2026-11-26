@@ -8,6 +8,7 @@ use App\Models\Manufacturer;
 use App\Models\Vehicle;
 use App\Models\VehicleImage;
 use App\Services\ActivityLog;
+use App\Services\Models\ModelLibrary;
 use App\Services\Vehicle3DService;
 use Illuminate\View\View;
 
@@ -20,9 +21,10 @@ use Illuminate\View\View;
  */
 class DashboardController extends Controller
 {
-    public function __invoke(ActivityLog $activityLog, Vehicle3DService $vehicle3D): View
+    public function __invoke(ActivityLog $activityLog, Vehicle3DService $vehicle3D, ModelLibrary $library): View
     {
         $models = $vehicle3D->modelCounts();
+        $workflow = $library->dashboardCounts();
 
         return view('admin.dashboard', [
             'statistics' => [
@@ -33,7 +35,11 @@ class DashboardController extends Controller
                 ['label' => 'Interior photographs', 'value' => VehicleImage::where('type', VehicleImage::TYPE_INTERIOR)->count()],
                 // The same rule as the public page: has_page is set AND the page content exists.
                 ['label' => 'Manufacturer pages', 'value' => Manufacturer::where('has_page', true)->has('page')->count()],
-                ['label' => '3D models available', 'value' => $models['available'], 'detail' => "of {$models['total']} configured"],
+                // 3D (Stage 7D): what the website shows, and what is waiting for the administrator.
+                ['label' => '3D models available', 'value' => $models['available'], 'detail' => "of {$models['total']} vehicles"],
+                ['label' => 'Models awaiting approval', 'value' => $workflow['awaiting']],
+                ['label' => 'Models to optimise', 'value' => $workflow['toOptimize'], 'detail' => 'above the size threshold'],
+                ['label' => 'Failed optimisations', 'value' => $workflow['failed']],
             ],
             'activities' => $activityLog->recent(),
         ]);
