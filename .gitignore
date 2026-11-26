@@ -23,3 +23,6 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Intermediate BMW M3 repair copy (140 MB, over GitHub's 100 MB file limit); kept locally only
+/public/models/bmw_m3_competition_g80-tangents.glb

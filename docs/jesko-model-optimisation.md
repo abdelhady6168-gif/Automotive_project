@@ -11,6 +11,28 @@ at ≥ 45 dB.
 
 ---
 
+## Attribution and licence
+
+The site uses a **modified version** of the following model, not the original file:
+
+| | |
+|---|---|
+| **Title** | [2024 Koenigsegg Jesko Attack #7378](https://sketchfab.com/3d-models/2024-koenigsegg-jesko-attack-7378-e4e966bcfdf14a8dbc6c837764cb026b) |
+| **Creator** | [HYPR:IMPS 3D](https://sketchfab.com/HYPRIMPS3D) |
+| **Source** | Sketchfab: <https://sketchfab.com/3d-models/2024-koenigsegg-jesko-attack-7378-e4e966bcfdf14a8dbc6c837764cb026b> |
+| **Licence** | [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/) |
+
+**Changes made:** the textures were re-encoded to WebP (lossless, or high-quality
+lossy where the difference is not visible), and six duplicate textures were merged.
+The geometry and texture dimensions were not changed. The file size went from
+84.41 MB to 63.26 MB. Sections 3–5 below document every change and how it was
+verified.
+
+The model is credited as the licence requires. Its use does not imply that the
+creator endorses this project.
+
+---
+
 ## 1. File locations
 
 | File | Location | SHA-256 | In Git? |
