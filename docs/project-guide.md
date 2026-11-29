@@ -180,7 +180,8 @@ parameters (dependency injection).
 | `Models/ModelInspector` | Validates a GLB: `quickCheck()` (PHP header check) and `inspect()` (runs `scripts/gltf/inspect.mjs`: Khronos glTF validator + counts). | ModelLibrary, UploadModelRequest |
 | `Models/ModelLibrary` | The 3D **workflow rules**: register, upload, validate, the **60 MB automatic optimisation rule**, queue/run/cancel optimisations, approve, reject, publish (approved + file unchanged), roll back, unpublish, safe delete, dashboard counts. | VehicleModelController, OptimizeVehicleModel job, dashboard |
 | `Models/ModelOverview` | Read-only plain-language status for a vehicle (Published / Needs review / Processing / Failed / Not added + next step). | VehicleModelController |
-| `Models/NodeScript` | Runs a `scripts/gltf/*.mjs` file with Node.js (Laravel `Process`), adding Windows variables Node needs. | ModelInspector, ModelLibrary |
+| `Models/NodeScript` | Runs a `scripts/gltf/*.mjs` file with Node.js (Laravel `Process`), adding Windows variables Node needs. | ModelInspector, ModelLibrary, VehicleModelAnalyzer |
+| `Models/VehicleModelAnalyzer` | **Report only**: measures a GLB with `scripts/gltf/analyze.mjs` and checks that the report is complete (see 1.12). Changes nothing. | `models:analyze` command |
 
 ### 1.6 Other classes in `app/`
 
@@ -333,7 +334,23 @@ Built by **Vite** (`vite.config.js`) from two entry pairs:
 
 `scripts/gltf/` runs **on the server**, started by Laravel (`NodeScript`), never in the browser:
 `io.mjs` (shared glTF Transform setup), `inspect.mjs` (validate + count → JSON),
-`optimize.mjs` (write an optimised **copy**: texture resize, geometry simplify, Meshopt/Draco).
+`optimize.mjs` (write an optimised **copy**: texture resize, geometry simplify, Meshopt/Draco),
+`analyze.mjs` (measure a model → JSON, report only).
+
+**Measuring a model** – `php artisan models:analyze public/models/example.glb` prints a summary and
+the complete JSON report. It is read-only: it changes no file, database row or setting, and nothing
+on the website uses it. Exit code 0 = measured (warnings included), 1 = could not be measured.
+
+- **Reported**: X/Y/Z dimensions, centre and lowest point (relative to the file's own origin), longest
+  axis and ties, node/mesh/vertex/triangle counts, possible outliers, warnings and confidence.
+- **Measured**: every drawn vertex of the default scene, at the default morph weights, in the skeleton's
+  rest pose and for every GPU instance. Animations are not played.
+- **Unknown on purpose**: units and which way the vehicle faces; neither can be read from geometry.
+- **Confidence** (`high`, `medium`, `low`): how far the overall dimensions can be taken as they are.
+  Skins, morph targets, animations and instancing are notes (`info`) that do not lower it.
+- **Not the website's placement**: `centreOnGround()` uses Three.js' default box, which can be larger
+  (rotated meshes, unused vertices, morph targets, the minimum/maximum stated in the file), so the website may stand a
+  model on a lower level than the reported lowest point.
 
 ### 1.13 Testing
 
