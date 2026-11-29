@@ -8,6 +8,7 @@
       $history                     every optimisation run of this vehicle, newest first
       $registrableFiles            .glb files in public/models not registered yet
       $status3D, $framing, $fallback, $thresholdBytes, $uploadMaxMb, $library
+      $sizeCheck                   result of "Check size" (only in that response), or null
 
     Page order follows the normal workflow:
       status banner → steps (Add · Validate · Preview & approve · Publish)
@@ -28,7 +29,7 @@
     $pageErrors = collect(['model', 'previewed', 'profile', 'texture', 'geometry', 'compression'])
         ->flatMap(fn ($key) => $errors->get($key));
     // A form error inside a collapsed section opens that section.
-    $advancedOpen = $errors->hasAny(['profile', 'texture', 'geometry', 'compression', 'preset', 'reflection_brightness', ...App\Models\Vehicle3DSetting::FRAMING_FIELDS]);
+    $advancedOpen = $sizeCheck !== null || $errors->hasAny(['profile', 'texture', 'geometry', 'compression', 'preset', 'reflection_brightness', ...App\Models\Vehicle3DSetting::FRAMING_FIELDS]);
     $addOpen = $originals->isEmpty() || $errors->hasAny(['path', 'model_file']);
 @endphp
 
@@ -49,7 +50,7 @@
     <div data-model-page
          data-status-url="{{ route('admin.models.status', $vehicle) }}"
          data-signature="{{ $signature }}"
-         @if ($pending) data-pending @endif>
+         @if ($pending && ! $sizeCheck) data-pending @endif>
 
         @include('admin.models.status-banner')
 
@@ -111,6 +112,7 @@
                 </section>
 
                 @include('admin.models.live')
+                @includeWhen($sizeCheck !== null, 'admin.models.size-check')
                 @include('admin.models.framing-form')
                 @include('admin.models.lighting-form')
                 @include('admin.models.history')

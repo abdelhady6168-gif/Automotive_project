@@ -14,6 +14,8 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ManufacturerController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\VehicleController;
+use App\Models\Vehicle;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -138,6 +140,16 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
             Route::scopeBindings()->group(function () {
                 Route::post('/{vehicle}/files/{model}/optimize', 'optimize')->name('optimize');
+                // Measures the file (Node.js), so only on request and at most 10 times a
+                // minute. The counter has its own name: without it, Laravel would share
+                // one counter with /search. A reload or "back" without the form's data
+                // only returns to the page (keeping the messages of a refused form).
+                Route::post('/{vehicle}/files/{model}/check-size', 'checkSize')->middleware('throttle:10,1,check-size')->name('check-size');
+                Route::get('/{vehicle}/files/{model}/check-size', function (Request $request, Vehicle $vehicle) {
+                    $request->session()->reflash();
+
+                    return redirect()->route('admin.models.show', $vehicle);
+                })->name('check-size.back');
                 Route::post('/{vehicle}/files/{model}/approve', 'approve')->name('approve');
                 Route::post('/{vehicle}/files/{model}/reject', 'reject')->name('reject');
                 Route::post('/{vehicle}/files/{model}/publish', 'publish')->name('publish');

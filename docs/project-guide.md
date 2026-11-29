@@ -181,7 +181,9 @@ parameters (dependency injection).
 | `Models/ModelLibrary` | The 3D **workflow rules**: register, upload, validate, the **60 MB automatic optimisation rule**, queue/run/cancel optimisations, approve, reject, publish (approved + file unchanged), roll back, unpublish, safe delete, dashboard counts. | VehicleModelController, OptimizeVehicleModel job, dashboard |
 | `Models/ModelOverview` | Read-only plain-language status for a vehicle (Published / Needs review / Processing / Failed / Not added + next step). | VehicleModelController |
 | `Models/NodeScript` | Runs a `scripts/gltf/*.mjs` file with Node.js (Laravel `Process`), adding Windows variables Node needs. | ModelInspector, ModelLibrary, VehicleModelAnalyzer |
-| `Models/VehicleModelAnalyzer` | **Report only**: measures a GLB with `scripts/gltf/analyze.mjs` and checks that the report is complete (see 1.12). Changes nothing. | `models:analyze` command |
+| `Models/VehicleModelAnalyzer` | **Report only**: measures a GLB with `scripts/gltf/analyze.mjs` and checks that the report is complete (see 1.12). Changes nothing. | `models:analyze` command, ModelSizeCheck |
+| `Models/ModelSizeCheck` | The Admin Panel's **Check size**: measures one model file now (SHA-256 checked before, during and after) and returns suggestions. Saves nothing. | VehicleModelController |
+| `Models/CalibrationAdvisor` | Pure calculation of the suggestions (scale, position Y, camera distance) from a report. | ModelSizeCheck |
 
 ### 1.6 Other classes in `app/`
 
@@ -351,6 +353,20 @@ on the website uses it. Exit code 0 = measured (warnings included), 1 = could no
 - **Not the website's placement**: `centreOnGround()` uses Three.js' default box, which can be larger
   (rotated meshes, unused vertices, morph targets, the minimum/maximum stated in the file), so the website may stand a
   model on a lower level than the reported lowest point.
+
+**Check size** (Admin Panel, 3D models) – a button on each valid model shows Current / Suggested / Why
+above the framing form. It is suggestion-only: the administrator types a value into the form and saves.
+
+- **Scale** = target length of the vehicle's preset (`calibration.display_lengths` in
+  `config/vehicle_3d.php`) ÷ length measured in the file. Targets are studio units, a visual choice, not
+  real-world sizes. The saved scale is never used in the calculation; a suggestion **replaces** it
+  (framing has one scale: `override ?? preset`), it is never multiplied with it.
+- **Position Y** = the plinth's top (0.21), approximate. **Camera distance** = the preset's, if the camera
+  path stays clear of the model.
+- **Withheld, with the reason**: low confidence, uncertain length, unusual proportions, Rotation X/Z, a
+  scale outside the form's limits (never clamped), a changed file. The front is never guessed.
+- **Protected**: POST, administrators only (not the read-only demo account), 10 per minute, only for a
+  model of that vehicle, not for the Jesko. Nothing is stored in the database or session.
 
 ### 1.13 Testing
 

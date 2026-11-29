@@ -31,6 +31,9 @@
 |              Its camera path, lighting and material settings are authored in
 |              resources/js/three/jesko-experience.js.
 |
+| calibration  Targets for the Admin Panel's "Check size" suggestions (see
+|              below). The public pages never use them.
+|
 | models       Model management settings (see below).
 |
 */
@@ -64,6 +67,31 @@ return [
             'model' => 'models/jesko/koenigsegg-jesko-attack.glb',
             'enabled' => true,
         ],
+    ],
+
+    // "Check size" in the Admin Panel (App\Services\Models\CalibrationAdvisor):
+    // suggestions only. Changing these changes no saved framing and no page.
+    'calibration' => [
+        // How long a vehicle of each preset should appear, in studio units: an
+        // editorial, visual target, NOT a real-world vehicle specification.
+        'display_lengths' => ['coupe' => 4.7, 'low_car' => 4.5, 'sedan' => 4.8, 'suv' => 5.0, 'pickup' => 5.6],
+
+        // A current length this close to the target is called "optional" to change.
+        'tolerance' => 0.10,
+
+        // Width and height as a share of the length, from … to …: outside
+        // these, the file probably contains more than a vehicle.
+        'proportions' => ['width' => [0.3, 0.6], 'height' => [0.2, 0.5]],
+
+        // Top of the plinth (PLINTH_TOP in resources/js/three/studio-room.js).
+        // Only suggested with a scale; the presets keep their own position.
+        'plinth_top' => 0.21,
+
+        // The camera path should stay at least this far from the model's box.
+        'camera_clearance' => 0.5,
+
+        // Longest measurement during a page request, in seconds.
+        'timeout' => 30,
     ],
 
     'models' => [

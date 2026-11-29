@@ -38,16 +38,17 @@ class VehicleModelAnalyzer
     ) {}
 
     /**
+     * @param  int|null  $timeoutSeconds  null: the model tools' usual validation timeout
      * @return array{ok: bool, error: ?string, report: ?array<string, mixed>}
      */
-    public function analyze(string $absolutePath): array
+    public function analyze(string $absolutePath, ?int $timeoutSeconds = null): array
     {
         try {
             if ($problem = $this->inspector->quickCheck($absolutePath)) {
                 return $this->failed($problem);
             }
 
-            $timeout = (int) config('vehicle_3d.models.validation_timeout');
+            $timeout = $timeoutSeconds ?? (int) config('vehicle_3d.models.validation_timeout');
             $result = $this->node->run('analyze.mjs', ['--file', $absolutePath], $timeout);
             $report = $this->decode($result->output());
 

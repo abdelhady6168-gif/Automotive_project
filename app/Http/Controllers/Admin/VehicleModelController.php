@@ -14,6 +14,7 @@ use App\Services\ActivityLog;
 use App\Services\Models\ModelFiles;
 use App\Services\Models\ModelLibrary;
 use App\Services\Models\ModelOverview;
+use App\Services\Models\ModelSizeCheck;
 use App\Services\Vehicle3DService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -49,6 +50,32 @@ class VehicleModelController extends Controller
     public function show(Vehicle $vehicle, ModelFiles $files, Vehicle3DService $vehicle3D, ModelOverview $overview): View
     {
         $this->library->failInterruptedRuns();
+
+        return $this->page($vehicle, $files, $vehicle3D, $overview);
+    }
+
+    /**
+     * POST …/files/{model}/check-size — measure this file now and show framing
+     * suggestions on the same page. Suggestion only: no row, file or session
+     * entry is written and no activity is recorded. POST, so that a file is
+     * measured only when an administrator asks for it.
+     */
+    public function checkSize(Vehicle $vehicle, VehicleModel $model, ModelSizeCheck $sizeCheck, ModelFiles $files, Vehicle3DService $vehicle3D, ModelOverview $overview): View|RedirectResponse
+    {
+        // A dedicated experience (the Jesko) has its own placement in jesko-experience.js.
+        if ($vehicle->has_3d_experience) {
+            return $this->back($vehicle, 'This vehicle has a dedicated experience; its size is not checked here.', 'error');
+        }
+        if (! $model->isValid()) {
+            return $this->back($vehicle, 'Only a valid model can be checked.', 'error');
+        }
+
+        return $this->page($vehicle, $files, $vehicle3D, $overview, $sizeCheck->check($vehicle, $model));
+    }
+
+    /** @param  array<string, mixed>|null  $sizeCheck  the result of ModelSizeCheck, only right after "Check size" */
+    private function page(Vehicle $vehicle, ModelFiles $files, Vehicle3DService $vehicle3D, ModelOverview $overview, ?array $sizeCheck = null): View
+    {
         $vehicle->load(['manufacturer', 'experience', 'threeDSettings.publishedModel', 'threeDSettings.previousModel']);
 
         $models = $vehicle->models()->with(['optimizations.user', 'parent'])->get();
@@ -71,6 +98,7 @@ class VehicleModelController extends Controller
             'uploadMaxMb' => UploadModelRequest::maxMegabytes(),
             'library' => $this->library,
             'overview' => $overview->describe($vehicle, $models),
+            'sizeCheck' => $sizeCheck,
         ]);
     }
 

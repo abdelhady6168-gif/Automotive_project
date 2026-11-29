@@ -95,6 +95,13 @@
                     data-preview-label="{{ $model->original_filename }} · {{ $model->isOriginal() ? 'original' : 'optimised' }} · {{ VehicleModel::formatBytes($model->size_bytes) }}">
                 Preview
             </button>
+            @unless ($vehicle->has_3d_experience)
+                {{-- Measures the file and shows framing suggestions; changes nothing. --}}
+                <form method="POST" action="{{ route('admin.models.check-size', [$vehicle, $model]) }}#size-check" class="flex">
+                    @csrf
+                    <button type="submit" class="admin-action" data-busy-label="Checking…">Check size</button>
+                </form>
+            @endunless
         @endif
 
         @if ($awaiting)
